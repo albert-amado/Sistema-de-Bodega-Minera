@@ -8781,7 +8781,6 @@ body.dark-mode aside .nav-bottom,
 
 aside .btn-notif-bell,
 body.dark-mode aside .btn-notif-bell {
-  background: var(--border-color) !important;
   border: 1px solid var(--border-primary) !important;
   color: var(--text-on-primary) !important;
 }
