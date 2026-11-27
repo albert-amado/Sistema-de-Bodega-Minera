@@ -4969,7 +4969,6 @@ aside[data-acc-dark="1"] .profile-pill-caret {
 /* --- Profile Dropdown Menu Styling (High Contrast & Clear Colors) --- */
 aside .aside-profile-dropdown,
 .aside-profile-dropdown {
-  background: var(--bg-card) !important;
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   border: 1px solid var(--bg-overlay) !important;
