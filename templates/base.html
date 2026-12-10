@@ -17,9 +17,9 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
   <link rel="stylesheet" href="{% static 'css/datatables.min.css' %}">
-  <link rel="stylesheet" href="{% static 'css/tokens.css' %}?v=57">
-  <link rel="stylesheet" href="{% static 'css/styles.css' %}?v=66">
-  <link rel="stylesheet" href="{% static 'css/notificaciones.css' %}?v=12">
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}?v=58">
+  <link rel="stylesheet" href="{% static 'css/styles.css' %}?v=67">
+  <link rel="stylesheet" href="{% static 'css/notificaciones.css' %}?v=14">
   <link rel="stylesheet" href="{% static 'css/chatbot.css' %}?v=6">
 {% block css %}{% endblock css %}
 </head>
@@ -49,7 +49,121 @@
     {% include "partials/aside_usuario.html" %}
     {% endif %}
 
-    <main id="main-content" tabindex="-1">{% block content %}{% endblock %}</main>
+    <main id="main-content" tabindex="-1">
+      <div class="sbm-page-body">
+        {% block content %}{% endblock %}
+      </div>
+
+      <footer class="sbm-footer" role="contentinfo">
+        <div class="sbm-footer-grid">
+          <!-- Identidad institucional -->
+          <div class="sbm-footer-brand">
+            <img src="{% static 'img/Logo-del-sena-Verde-150x150-removebg-preview.png' %}" alt="Logo SENA" width="36" height="36" />
+            <div>
+              <div class="sbm-footer-title">Sistema de Bodega Minera</div>
+              <p class="sbm-footer-sub">SENA Centro Minero · Regional Boyacá · Programa ADSO · 2026</p>
+              <p class="sbm-footer-sub mt-1">Gestión integral de inventario, préstamos, devoluciones y almacenes.</p>
+            </div>
+          </div>
+
+          <!-- Accesos rápidos -->
+          <div>
+            <div class="sbm-footer-heading">Secciones del sistema</div>
+            <ul class="sbm-footer-links">
+              <li><a href="{% url 'pagina_principal' %}">Inicio</a></li>
+              {% if request.session.usuario_rol|lower == 'administrador' or request.session.usuario_rol|lower == 'admin' or request.session.usuario_rol|lower == 'almacenista' or request.user.is_staff %}
+              <li><a href="{% url 'inventario' %}">Inventario de Herramientas</a></li>
+              <li><a href="{% url 'prestamo' %}">Gestión de Préstamos</a></li>
+              <li><a href="{% url 'devoluciones' %}">Devoluciones</a></li>
+              <li><a href="{% url 'almacenes' %}">Almacenes y Estantes</a></li>
+              <li><a href="{% url 'configuracion' %}">Configuración y Respaldos</a></li>
+              {% else %}
+              <li><a href="{% url 'prestamo_usuario' %}">Mis Préstamos</a></li>
+              <li><a href="{% url 'perfil' %}">Mi Perfil</a></li>
+              {% endif %}
+            </ul>
+          </div>
+
+          <!-- Legal y soporte -->
+          <div>
+            <div class="sbm-footer-heading">Legal y ayuda</div>
+            <ul class="sbm-footer-links">
+              <li><button type="button" data-bs-toggle="modal" data-bs-target="#modalTerminosCondiciones">Términos y condiciones</button></li>
+              <li><button type="button" data-bs-toggle="modal" data-bs-target="#modalPrivacidadUso">Privacidad y uso de datos</button></li>
+              <li><button type="button" data-bs-toggle="modal" data-bs-target="#modalAyudaSistema">Ayuda y soporte</button></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="sbm-footer-bottom">
+          <span>&copy; 2026 Sistema de Bodega Minera · SENA Centro Minero (ADSO). Todos los derechos reservados.</span>
+          <span>Uso institucional · Regional Boyacá</span>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Modales informativos del Footer -->
+  <div class="modal fade" id="modalTerminosCondiciones" tabindex="-1" aria-labelledby="modalTerminosLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content border-0 shadow rounded-4">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold" id="modalTerminosLabel"><i class="bi bi-file-earmark-text me-2 text-success"></i>Términos y condiciones</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body small">
+          <p>El <strong>Sistema de Bodega Minera</strong> es una plataforma institucional del <strong>SENA Centro Minero (Regional Boyacá – ADSO, 2026)</strong> destinada exclusivamente al control de herramientas, almacenes, estantes, préstamos y devoluciones.</p>
+          <ul class="mb-0">
+            <li class="mb-2">Cada usuario es responsable de la custodia y devolución oportuna de las herramientas asignadas bajo su documento de identidad.</li>
+            <li class="mb-2">Las credenciales de acceso son personales e intransferibles.</li>
+            <li>El uso indebido de la plataforma o la alteración no autorizada de registros podrá ser reportada a la coordinación académica y administrativa.</li>
+          </ul>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-success btn-sm px-3" data-bs-dismiss="modal">Entendido</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="modalPrivacidadUso" tabindex="-1" aria-labelledby="modalPrivacidadLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content border-0 shadow rounded-4">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold" id="modalPrivacidadLabel"><i class="bi bi-shield-lock me-2 text-success"></i>Privacidad y uso de datos</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body small">
+          <p>Los datos personales registrados (nombre, documento, correo, teléfono, ficha y programa de formación) se utilizan únicamente para la trazabilidad de préstamos, devoluciones y control interno del almacén del <strong>SENA Centro Minero</strong>.</p>
+          <p class="mb-0">Las contraseñas se almacenan cifradas mediante el sistema criptográfico de Django y los enlaces de recuperación son de un solo uso y con expiración corta.</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-success btn-sm px-3" data-bs-dismiss="modal">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="modalAyudaSistema" tabindex="-1" aria-labelledby="modalAyudaLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content border-0 shadow rounded-4">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold" id="modalAyudaLabel"><i class="bi bi-question-circle me-2 text-success"></i>Ayuda y soporte</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body small">
+          <p>Si necesitas asistencia con el sistema:</p>
+          <ul class="mb-0">
+            <li class="mb-2"><strong>Acceso y contraseñas:</strong> utiliza la opción <em>¿Olvidaste tu contraseña?</em> desde el inicio de sesión (disponible con y sin conexión a internet).</li>
+            <li class="mb-2"><strong>Préstamos y devoluciones:</strong> consulta el estado de tus solicitudes en el menú lateral o acude al almacenista de turno en el Centro Minero.</li>
+            <li><strong>Accesibilidad:</strong> usa el botón flotante de accesibilidad para activar modo oscuro, ajustar tamaño de texto o interlineado.</li>
+          </ul>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-success btn-sm px-3" data-bs-dismiss="modal">Cerrar</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <div id="page-loading-overlay" class="page-loading-overlay" aria-hidden="true">

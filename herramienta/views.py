@@ -1,11 +1,13 @@
 from django.contrib import messages
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.generic import DetailView, ListView
 
 from almacen.models import Almacen, Estante
 from common.mixins import AdminRequeridoMixin
-from usuario.decorators import admin_required
+from usuario.decorators import admin_required, es_administrador_valido
 from usuario.models import Usuario
 
 from .models import (
@@ -17,15 +19,45 @@ from .models import (
 )
 
 
+def _extraer_mensaje_error(exc, default='No se pudo guardar el registro por un error de validación.'):
+    if isinstance(exc, ValidationError):
+        if hasattr(exc, 'message_dict') and exc.message_dict:
+            mensajes = []
+            for errs in exc.message_dict.values():
+                mensajes.extend(str(e) for e in errs)
+            if mensajes:
+                return ' '.join(mensajes)
+        if getattr(exc, 'messages', None):
+            return ' '.join(str(m) for m in exc.messages)
+    if isinstance(exc, IntegrityError):
+        texto = str(exc).lower()
+        if 'codigo_sku' in texto or 'unique' in texto or 'duplicate' in texto:
+            return 'Ya existe una herramienta registrada con este código SKU.'
+        return 'No se pudo guardar el registro porque viola una restricción de datos únicos.'
+    return default
+
+
 @admin_required
 def inventario_view(request):
     """Vista principal del Inventario de Herramientas y Catálogo de Equipos."""
     herramientas = Herramienta.objects.select_related('codigo_categoria', 'codigo_suministro', 'estante', 'estante__codigo_almacen').all()
-    categorias = CategoriaHerramienta.objects.all()
-    almacenes = Almacen.objects.all()
-    estantes = Estante.objects.select_related('codigo_almacen').all()
+    categorias = CategoriaHerramienta.objects.all().order_by('nombre_categoria')
+    almacenes = Almacen.objects.all().order_by('nombre')
+    estantes = Estante.objects.select_related('codigo_almacen').all().order_by('codigo_almacen__nombre', 'codigo')
     usuarios_sistema = Usuario.objects.all()
-    es_admin = str(request.session.get('usuario_rol', '')).lower() in ('admin', 'administrador')
+    es_admin = es_administrador_valido(request)
+
+    error_producto = None
+    error_categoria = None
+    form_modal_errors = False
+    modal_categoria_errors = False
+    post_sku = ''
+    post_nombre = ''
+    post_categoria = ''
+    post_stock = '1'
+    post_descripcion = ''
+    post_cat_nombre = ''
+    post_cat_descripcion = ''
 
     if request.method == 'POST':
         # SEGURIDAD BACKEND: Evitar manipulación de DevTools por usuarios sin privilegios
@@ -38,37 +70,59 @@ def inventario_view(request):
         if accion == 'crear_producto':
             sku = request.POST.get('codigo_sku', '').strip()
             nombre = request.POST.get('nombre', '').strip()
-            cat_id = request.POST.get('categoria')
+            cat_id = request.POST.get('categoria', '').strip()
             descripcion = request.POST.get('descripcion', '').strip()
-            estante_id = request.POST.get('estante')
+            estante_id = request.POST.get('estante', '').strip()
             stock_raw = request.POST.get('stock', '1').strip()
 
+            post_sku = sku
+            post_nombre = nombre
+            post_categoria = cat_id
+            post_stock = stock_raw or '1'
+            post_descripcion = descripcion
+
             if not nombre:
-                messages.error(request, 'El nombre de la herramienta es obligatorio.')
-                return redirect('inventario')
+                error_producto = 'El nombre de la herramienta es obligatorio.'
+            else:
+                try:
+                    stock_int = int(stock_raw)
+                    if stock_int < 0 or stock_int > 10000:
+                        error_producto = 'El stock debe estar entre 0 y 10,000 unidades.'
+                except ValueError:
+                    error_producto = 'El stock inicial debe ser un número entero válido.'
 
-            try:
-                stock_int = int(stock_raw)
-                if stock_int < 0 or stock_int > 10000:
-                    messages.error(request, 'El stock debe estar entre 0 y 10,000 unidades.')
+            if not error_producto and sku and Herramienta.objects.filter(codigo_sku__iexact=sku).exists():
+                error_producto = f"Ya existe una herramienta con el código SKU '{sku}'."
+
+            if not error_producto:
+                cat = CategoriaHerramienta.objects.filter(pk=cat_id).first() if cat_id else None
+                estante = Estante.objects.filter(pk=estante_id).first() if estante_id else None
+                try:
+                    Herramienta.objects.create(
+                        codigo_sku=sku or None,
+                        nombre_herramienta=nombre,
+                        codigo_categoria=cat,
+                        descripcion=descripcion,
+                        disponibilidad=str(stock_int),
+                        estante=estante,
+                    )
+                    messages.success(request, f"Herramienta '{nombre}' registrada con éxito en inventario.")
                     return redirect('inventario')
-            except ValueError:
-                messages.error(request, 'El stock inicial debe ser un número entero válido.')
+                except (ValidationError, IntegrityError) as exc:
+                    error_producto = _extraer_mensaje_error(exc)
+
+            if error_producto:
+                messages.error(request, error_producto)
+                request.session['inv_modal_estado'] = {
+                    'tipo': 'producto',
+                    'error': error_producto,
+                    'post_sku': post_sku,
+                    'post_nombre': post_nombre,
+                    'post_categoria': post_categoria,
+                    'post_stock': post_stock,
+                    'post_descripcion': post_descripcion,
+                }
                 return redirect('inventario')
-
-            cat = CategoriaHerramienta.objects.filter(pk=cat_id).first() if cat_id else None
-            estante = Estante.objects.filter(pk=estante_id).first() if estante_id else None
-
-            Herramienta.objects.create(
-                codigo_sku=sku or None,
-                nombre_herramienta=nombre,
-                codigo_categoria=cat,
-                descripcion=descripcion,
-                disponibilidad=str(stock_int),
-                estante=estante,
-            )
-            messages.success(request, f"Herramienta '{nombre}' registrada con éxito en inventario.")
-            return redirect('inventario')
 
         elif accion == 'editar_producto':
             pk = request.POST.get('producto_id')
@@ -76,11 +130,14 @@ def inventario_view(request):
             nombre = request.POST.get('nombre', '').strip()
             if nombre:
                 herramienta.nombre_herramienta = nombre
-            herramienta.codigo_sku = request.POST.get('codigo_sku', herramienta.codigo_sku)
+            sku_nuevo = request.POST.get('codigo_sku', '').strip()
+            herramienta.codigo_sku = sku_nuevo or None
             herramienta.descripcion = request.POST.get('descripcion', herramienta.descripcion)
             cat_id = request.POST.get('categoria')
             if cat_id:
                 herramienta.codigo_categoria = CategoriaHerramienta.objects.filter(pk=cat_id).first()
+            else:
+                herramienta.codigo_categoria = None
 
             estante_id = request.POST.get('estante')
             if estante_id:
@@ -99,40 +156,98 @@ def inventario_view(request):
                 except ValueError:
                     messages.error(request, 'El stock debe ser un número entero válido sin letras ni símbolos.')
                     return redirect('inventario')
-            herramienta.save()
-            messages.success(request, f"Herramienta '{herramienta.nombre_herramienta}' actualizada.")
+            try:
+                herramienta.save()
+                messages.success(request, f"Herramienta '{herramienta.nombre_herramienta}' actualizada.")
+            except (ValidationError, IntegrityError) as exc:
+                messages.error(request, _extraer_mensaje_error(exc))
             return redirect('inventario')
 
         elif accion == 'crear_categoria':
             cat_nombre = request.POST.get('cat_nombre', '').strip()
             cat_desc = request.POST.get('cat_descripcion', '').strip()
+            post_cat_nombre = cat_nombre
+            post_cat_descripcion = cat_desc
+            post_sku = request.POST.get('codigo_sku', '').strip()
+            post_nombre = request.POST.get('nombre', '').strip()
+            post_descripcion = request.POST.get('descripcion', '').strip()
+            post_stock = request.POST.get('stock', '1').strip() or '1'
+
             if not cat_nombre:
-                messages.error(request, 'El nombre de la categoría es obligatorio.')
+                error_categoria = 'El nombre de la categoría es obligatorio.'
+            elif CategoriaHerramienta.objects.filter(nombre_categoria__iexact=cat_nombre).exists():
+                error_categoria = f"Ya existe una categoría llamada '{cat_nombre}'."
+            else:
+                try:
+                    CategoriaHerramienta.objects.create(
+                        nombre_categoria=cat_nombre,
+                        tipo_herramienta="General",
+                        descripcion=cat_desc,
+                    )
+                    messages.success(request, f"Categoría '{cat_nombre}' creada con éxito.")
+                    return redirect('inventario')
+                except (ValidationError, IntegrityError) as exc:
+                    error_categoria = _extraer_mensaje_error(exc)
+
+            if error_categoria:
+                messages.error(request, error_categoria)
+                request.session['inv_modal_estado'] = {
+                    'tipo': 'categoria',
+                    'error': error_categoria,
+                    'post_sku': post_sku,
+                    'post_nombre': post_nombre,
+                    'post_stock': post_stock,
+                    'post_descripcion': post_descripcion,
+                    'post_cat_nombre': post_cat_nombre,
+                    'post_cat_descripcion': post_cat_descripcion,
+                }
                 return redirect('inventario')
 
-            CategoriaHerramienta.objects.create(
-                nombre_categoria=cat_nombre, 
-                tipo_herramienta="General", 
-                descripcion=cat_desc
-            )
-            messages.success(request, f"Categoría '{cat_nombre}' creada con éxito.")
-            return redirect('inventario')
+    # Restaurar estado del modal tras un error (patrón POST/Redirect/GET)
+    estado = request.session.pop('inv_modal_estado', None)
+    if estado:
+        post_sku = estado.get('post_sku', '')
+        post_nombre = estado.get('post_nombre', '')
+        post_categoria = estado.get('post_categoria', '')
+        post_stock = estado.get('post_stock', '1')
+        post_descripcion = estado.get('post_descripcion', '')
+        post_cat_nombre = estado.get('post_cat_nombre', '')
+        post_cat_descripcion = estado.get('post_cat_descripcion', '')
+        if estado.get('tipo') == 'categoria':
+            error_categoria = estado.get('error')
+            modal_categoria_errors = True
+        else:
+            error_producto = estado.get('error')
+            form_modal_errors = True
 
-    total_productos = herramientas.count()
-    sin_stock = herramientas.filter(disponibilidad='0').count()
-    disponibles = total_productos - sin_stock
+    herramientas_list = list(herramientas)
+    total_productos = len(herramientas_list)
+    total_stock = sum(h.stock_disponible for h in herramientas_list)
+    sin_stock = sum(1 for h in herramientas_list if h.stock_disponible == 0)
+    stock_bajo = sum(1 for h in herramientas_list if 0 < h.stock_disponible <= 5)
 
     context = {
-        'productos': herramientas,
+        'productos': herramientas_list,
         'categorias': categorias,
         'almacenes': almacenes,
         'estantes': estantes,
         'usuarios_sistema': usuarios_sistema,
         'total': total_productos,
         'kpi_total_productos': total_productos,
-        'kpi_total_stock': total_productos,
+        'kpi_total_stock': total_stock,
         'kpi_sin_stock': sin_stock,
-        'kpi_stock_bajo': 0,
+        'kpi_stock_bajo': stock_bajo,
+        'error_producto': error_producto,
+        'error_categoria': error_categoria,
+        'form_modal_errors': form_modal_errors,
+        'modal_categoria_errors': modal_categoria_errors,
+        'post_sku': post_sku,
+        'post_nombre': post_nombre,
+        'post_categoria': post_categoria,
+        'post_stock': post_stock,
+        'post_descripcion': post_descripcion,
+        'post_cat_nombre': post_cat_nombre,
+        'post_cat_descripcion': post_cat_descripcion,
     }
     return render(request, 'inventario.html', context)
 

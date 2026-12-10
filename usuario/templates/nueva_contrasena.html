@@ -53,12 +53,12 @@
     </div>
 
     <div class="page-title">Nueva contraseña</div>
-    <div class="page-sub">Escribe tu nueva contraseña. Debe tener al menos 8 caracteres.</div>
+    <div class="page-sub">Define una contraseña segura: mínimo 8 caracteres, incluyendo mayúscula, minúscula, número y carácter especial.</div>
 
     {% if messages %}
       {% for message in messages %}
-        <div class="alert-mine {% if message.tags == 'error' %}error{% else %}success{% endif %}">
-          {% if message.tags == 'error' %}⚠{% else %}✓{% endif %} {{ message }}
+        <div class="alert-mine {% if 'error' in message.tags %}error{% elif 'warning' in message.tags %}warning{% else %}success{% endif %}">
+          {% if 'error' in message.tags %}⚠{% elif 'warning' in message.tags %}ℹ{% else %}✓{% endif %} {{ message }}
         </div>
       {% endfor %}
     {% endif %}

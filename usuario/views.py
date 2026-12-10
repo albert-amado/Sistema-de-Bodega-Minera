@@ -1,7 +1,12 @@
 import csv
 import datetime
+import hashlib
+import hmac
 import logging
 import re
+import secrets
+import smtplib
+import socket
 import time
 import unicodedata
 from pathlib import Path
@@ -9,20 +14,22 @@ from pathlib import Path
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.hashers import check_password, make_password
+from django.contrib.auth.password_validation import validate_password
+from django.core.cache import cache
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.mail import EmailMultiAlternatives
 from django.db.models import ProtectedError, Q, RestrictedError
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
-from django.utils.crypto import get_random_string
 from django.utils.encoding import force_bytes, force_str
 from django.utils.html import strip_tags
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 
 from common.mixins import sesion_requerida
 from prestamo.models import DevolucionHerramienta, EstadoPrestamo, Prestamo
-from usuario.decorators import admin_required, login_required
+from usuario.decorators import admin_required, es_administrador_valido, login_required
 
 from .forms import (
     DOC_PATTERNS,
@@ -175,30 +182,188 @@ def registro_view(request):
 
 
 # ─────────────────────────────────────────────────────────────
-#  OLVIDÓ CONTRASEÑA
+#  OLVIDÓ CONTRASEÑA (ONLINE + FALLBACK LOCAL SEGURO)
 # ─────────────────────────────────────────────────────────────
-def olvido_contrasena_view(request):
-    if request.method == 'POST':
-        email = request.POST.get('email', '').strip().lower()
+RESET_TOKEN_TTL_SECONDS = 900  # 15 minutos
+RESET_RATE_LIMIT_MAX = 5
+RESET_RATE_LIMIT_WINDOW = 900  # 15 minutos
 
+
+def _hash_reset_token(token: str) -> str:
+    return hashlib.sha256((token or '').encode('utf-8')).hexdigest()
+
+
+def _client_ip(request) -> str:
+    xff = request.META.get('HTTP_X_FORWARDED_FOR')
+    if xff:
+        return xff.split(',')[0].strip()
+    return request.META.get('REMOTE_ADDR', 'unknown')
+
+
+def _rate_limit_key(scope: str, identifier: str) -> str:
+    digest = hashlib.sha256(f"{scope}:{identifier}".encode('utf-8')).hexdigest()[:32]
+    return f"sbm_rl_{scope}_{digest}"
+
+
+def _is_rate_limited(scope: str, identifier: str, max_attempts: int = RESET_RATE_LIMIT_MAX) -> bool:
+    key = _rate_limit_key(scope, identifier)
+    return (cache.get(key, 0) or 0) >= max_attempts
+
+
+def _record_rate_limit(scope: str, identifier: str, window: int = RESET_RATE_LIMIT_WINDOW) -> int:
+    key = _rate_limit_key(scope, identifier)
+    current = (cache.get(key, 0) or 0) + 1
+    cache.set(key, current, timeout=window)
+    return current
+
+
+def _clear_rate_limit(scope: str, identifier: str) -> None:
+    cache.delete(_rate_limit_key(scope, identifier))
+
+
+def _smtp_disponible() -> bool:
+    backend = getattr(settings, 'EMAIL_BACKEND', '')
+    if 'smtp' not in backend.lower():
+        # Backends de prueba / consola / archivo funcionan sin conexión externa
+        return True
+    if not getattr(settings, 'EMAIL_HOST_PASSWORD', ''):
+        return False
+    host = getattr(settings, 'EMAIL_HOST', '')
+    port = int(getattr(settings, 'EMAIL_PORT', 587) or 587)
+    if not host:
+        return False
+    try:
+        with socket.create_connection((host, port), timeout=3):
+            return True
+    except OSError:
+        return False
+
+
+def _validar_password_robusta(password: str, usuario: Usuario | None = None) -> list[str]:
+    errores = []
+    if len(password) < 8:
+        errores.append('La contraseña debe tener al menos 8 caracteres.')
+    if not re.search(r'[A-Z]', password):
+        errores.append('La contraseña debe incluir al menos una letra mayúscula.')
+    if not re.search(r'[a-z]', password):
+        errores.append('La contraseña debe incluir al menos una letra minúscula.')
+    if not re.search(r'\d', password):
+        errores.append('La contraseña debe incluir al menos un número.')
+    if not re.search(r'[^A-Za-z0-9]', password):
+        errores.append('La contraseña debe incluir al menos un carácter especial (ej. !@#$%&*).')
+    if usuario:
+        pw_lower = password.lower()
+        if usuario.documento and usuario.documento.lower() in pw_lower:
+            errores.append('La contraseña no puede contener tu número de documento.')
+        if usuario.correo_personal:
+            prefijo = usuario.correo_personal.split('@')[0].lower()
+            if len(prefijo) >= 4 and prefijo in pw_lower:
+                errores.append('La contraseña no puede contener tu correo electrónico.')
+    try:
+        validate_password(password)
+    except DjangoValidationError as exc:
+        for msg in exc.messages:
+            if msg not in errores:
+                errores.append(msg)
+    return errores
+
+
+def olvido_contrasena_view(request):
+    modo_offline = request.GET.get('modo') == 'local'
+    email_previo = ''
+    documento_previo = ''
+
+    if request.method == 'POST':
+        accion = request.POST.get('accion', 'solicitar_correo').strip()
+        email = request.POST.get('email', '').strip().lower()
+        documento = request.POST.get('documento', '').strip()
+        email_previo = email
+        documento_previo = documento
+        ip = _client_ip(request)
+
+        if _is_rate_limited('reset_req_ip', ip):
+            messages.error(
+                request,
+                'Has superado el límite de intentos de recuperación. Espera 15 minutos e intenta nuevamente.',
+            )
+            return render(request, 'olvido_contrasena.html', {
+                'modo_offline': modo_offline or accion == 'recuperacion_local',
+                'email_previo': email_previo,
+                'documento_previo': documento_previo,
+            })
+
+        _record_rate_limit('reset_req_ip', ip)
+
+        # ── Flujo local seguro (sin conexión a internet) ──
+        if accion == 'recuperacion_local':
+            modo_offline = True
+            if not email or not documento:
+                messages.error(request, 'Ingresa tu correo electrónico y tu número de documento para verificar tu identidad.')
+                return render(request, 'olvido_contrasena.html', {
+                    'modo_offline': True,
+                    'email_previo': email_previo,
+                    'documento_previo': documento_previo,
+                })
+
+            usuario = Usuario.objects.filter(
+                correo_personal__iexact=email,
+                documento=documento,
+            ).first()
+
+            if not usuario:
+                messages.error(
+                    request,
+                    'No fue posible verificar los datos ingresados. Revisa tu correo y número de documento.',
+                )
+                return render(request, 'olvido_contrasena.html', {
+                    'modo_offline': True,
+                    'email_previo': email_previo,
+                    'documento_previo': documento_previo,
+                })
+
+            raw_token = secrets.token_urlsafe(32)
+            usuario.reset_token = _hash_reset_token(raw_token)
+            usuario.reset_token_expira = time.time() + RESET_TOKEN_TTL_SECONDS
+            usuario.save(update_fields=['reset_token', 'reset_token_expira'])
+
+            uid = urlsafe_base64_encode(force_bytes(usuario.numero_documento))
+            messages.success(
+                request,
+                'Identidad verificada en modo local seguro. Tienes 15 minutos para definir tu nueva contraseña.',
+            )
+            return redirect('nueva_contrasena', uid=uid, token=raw_token)
+
+        # ── Flujo estándar (envío por correo con detección de modo sin conexión) ──
         if not email:
             messages.error(request, 'Ingresa tu correo electrónico.')
-            return render(request, 'olvido_contrasena.html')
+            return render(request, 'olvido_contrasena.html', {'modo_offline': modo_offline})
 
-        try:
-            usuario = Usuario.objects.get(correo_personal=email)
-        except Usuario.DoesNotExist:
-            messages.success(request, 'Si el correo está registrado, recibirás un enlace.')
-            return render(request, 'olvido_contrasena.html')
+        mensaje_neutro = 'Si el correo está registrado, recibirás un enlace de recuperación válido por 15 minutos.'
 
-        token = get_random_string(40)
-        usuario.reset_token = token
-        usuario.reset_token_expira = time.time() + 900
+        if not _smtp_disponible():
+            messages.warning(
+                request,
+                'No se detectó conexión con el servidor de correo (modo sin internet). '
+                'Completa la verificación local segura ingresando tu correo y número de documento.',
+            )
+            return render(request, 'olvido_contrasena.html', {
+                'modo_offline': True,
+                'email_previo': email_previo,
+            })
+
+        usuario = Usuario.objects.filter(correo_personal__iexact=email).first()
+        if not usuario:
+            messages.success(request, mensaje_neutro)
+            return render(request, 'olvido_contrasena.html', {'modo_offline': False})
+
+        raw_token = secrets.token_urlsafe(32)
+        usuario.reset_token = _hash_reset_token(raw_token)
+        usuario.reset_token_expira = time.time() + RESET_TOKEN_TTL_SECONDS
         usuario.save(update_fields=['reset_token', 'reset_token_expira'])
 
         uid = urlsafe_base64_encode(force_bytes(usuario.numero_documento))
         link = request.build_absolute_uri(
-            reverse('nueva_contrasena', kwargs={'uid': uid, 'token': token})
+            reverse('nueva_contrasena', kwargs={'uid': uid, 'token': raw_token})
         )
 
         try:
@@ -217,28 +382,58 @@ def olvido_contrasena_view(request):
             correo.attach_alternative(html_content, "text/html")
             correo.send(fail_silently=False)
 
-            messages.success(request, 'Te enviamos un enlace a tu correo. Tienes 15 minutos para usarlo.')
-        except Exception as e:
-            logger.error('Error al enviar correo de recuperación: %s', e)
-            messages.error(request, 'No se pudo enviar el correo.')
+            messages.success(request, mensaje_neutro)
+        except (OSError, smtplib.SMTPException, Exception) as e:
+            logger.warning('Fallo de red/SMTP al enviar correo de recuperación (activando modo local): %s', e)
+            # Invalidar token no entregado para exigir verificación local explícita
+            usuario.reset_token = ''
+            usuario.reset_token_expira = 0
+            usuario.save(update_fields=['reset_token', 'reset_token_expira'])
+            messages.warning(
+                request,
+                'No se pudo conectar con el servidor de correo (sin conexión a internet). '
+                'Puedes continuar mediante la verificación local segura con tu correo y documento.',
+            )
+            return render(request, 'olvido_contrasena.html', {
+                'modo_offline': True,
+                'email_previo': email_previo,
+            })
 
-    return render(request, 'olvido_contrasena.html')
+    return render(request, 'olvido_contrasena.html', {
+        'modo_offline': modo_offline,
+        'email_previo': email_previo,
+        'documento_previo': documento_previo,
+    })
 
 
 # ─────────────────────────────────────────────────────────────
 #  NUEVA CONTRASEÑA
 # ─────────────────────────────────────────────────────────────
 def nueva_contrasena_view(request, uid, token):
+    ip = _client_ip(request)
+    rl_id = f"{ip}:{uid}"
+    if _is_rate_limited('reset_confirm', rl_id):
+        messages.error(request, 'Demasiados intentos fallidos. Solicita un nuevo enlace de recuperación más tarde.')
+        return redirect('olvido_contrasena')
+
     try:
         documento = force_str(urlsafe_base64_decode(uid))
         usuario = Usuario.objects.get(documento=documento)
     except Exception:
-        messages.error(request, 'El enlace no es válido.')
+        _record_rate_limit('reset_confirm', rl_id)
+        messages.error(request, 'El enlace no es válido o expiró.')
         return redirect('olvido_contrasena')
 
-    if (not usuario.reset_token
-            or usuario.reset_token != token
-            or time.time() > usuario.reset_token_expira):
+    token_hash = _hash_reset_token(token)
+    token_valido = bool(usuario.reset_token) and hmac.compare_digest(usuario.reset_token, token_hash)
+    token_vigente = time.time() <= (usuario.reset_token_expira or 0)
+
+    if not token_valido or not token_vigente:
+        _record_rate_limit('reset_confirm', rl_id)
+        if not token_vigente and usuario.reset_token:
+            usuario.reset_token = ''
+            usuario.reset_token_expira = 0
+            usuario.save(update_fields=['reset_token', 'reset_token_expira'])
         messages.error(request, 'El enlace ya fue usado o expiró. Solicita uno nuevo.')
         return redirect('olvido_contrasena')
 
@@ -246,18 +441,21 @@ def nueva_contrasena_view(request, uid, token):
         password1 = request.POST.get('password1', '')
         password2 = request.POST.get('password2', '')
 
-        if len(password1) < 8:
-            messages.error(request, 'La contraseña debe tener al menos 8 caracteres.')
-            return render(request, 'nueva_contrasena.html')
-
         if password1 != password2:
             messages.error(request, 'Las contraseñas no coinciden.')
+            return render(request, 'nueva_contrasena.html')
+
+        errores_pw = _validar_password_robusta(password1, usuario=usuario)
+        if errores_pw:
+            for err in errores_pw:
+                messages.error(request, err)
             return render(request, 'nueva_contrasena.html')
 
         usuario.password = make_password(password1)
         usuario.reset_token = ''
         usuario.reset_token_expira = 0
         usuario.save(update_fields=['password', 'reset_token', 'reset_token_expira'])
+        _clear_rate_limit('reset_confirm', rl_id)
 
         messages.success(request, '¡Contraseña actualizada! Ya puedes iniciar sesión.')
         return redirect('login')
@@ -284,10 +482,21 @@ def lista_usuarios_view(request):
         doc = request.POST.get('numero_documento', '').strip()
         usuario = get_object_or_404(Usuario, documento=doc)
 
-        form = EditarUsuarioAdminForm(request.POST, instance=usuario)
+        post_data = request.POST.copy()
+        if not post_data.get('correo_personal') and post_data.get('correo'):
+            post_data['correo_personal'] = post_data.get('correo')
+        if not post_data.get('ficha') and post_data.get('numero_ficha'):
+            post_data['ficha'] = post_data.get('numero_ficha')
+        if not post_data.get('programa') and post_data.get('nombre_programa'):
+            post_data['programa'] = post_data.get('nombre_programa')
+
+        form = EditarUsuarioAdminForm(post_data, instance=usuario)
         if form.is_valid():
-            form.save()
-            messages.success(request, f'Usuario {usuario.nombre_completo} actualizado correctamente.')
+            usuario_actualizado = form.save()
+            if doc == str(request.session.get('usuario_documento', '')).strip():
+                request.session['usuario_nombre'] = usuario_actualizado.nombre_completo
+                request.session['usuario_rol'] = usuario_actualizado.rol
+            messages.success(request, f'Usuario {usuario_actualizado.nombre_completo} actualizado correctamente.')
         else:
             for field, errs in form.errors.items():
                 for err in errs:
@@ -345,12 +554,11 @@ def lista_usuarios_view(request):
 # ─────────────────────────────────────────────────────────────
 @sesion_requerida
 def detalle_usuario_json(request, numero_documento):
-    doc_sesion = request.session.get('usuario_documento')
-    rol_sesion = str(request.session.get('usuario_rol', '')).lower()
-    es_admin = rol_sesion in ('admin', 'administrador')
+    doc_sesion = str(request.session.get('usuario_documento') or '').strip()
+    es_admin = es_administrador_valido(request)
 
     # IDOR Prevention: non-admins can only query their own document
-    if not es_admin and doc_sesion != numero_documento:
+    if not es_admin and doc_sesion != str(numero_documento).strip():
         return JsonResponse({'error': 'No tienes permisos para ver estos datos.'}, status=403)
 
     usuario = get_object_or_404(

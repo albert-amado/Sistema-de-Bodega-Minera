@@ -54,18 +54,28 @@ def _crear_respaldo_seguridad_excel() -> tuple[str | None, str | None]:
 
 
 def _formatear_resumen_importacion(resultado: dict) -> str:
+    modo = resultado.get("modo", "restauracion_completa")
     total_ins = resultado.get("total_insertados", 0)
     total_omi = resultado.get("total_omitidos", 0)
     por_tabla = resultado.get("insertados_por_tabla", {})
+    detalles = ", ".join(f"{tabla}: {cant}" for tabla, cant in por_tabla.items())
+
+    if modo == "restauracion_completa":
+        if total_ins == 0:
+            return "Copia de seguridad restaurada correctamente: la base de datos volvió al estado exacto del respaldo (sin registros)."
+        return (
+            f"Copia de seguridad restaurada al estado exacto del respaldo: "
+            f"{total_ins} registro(s) restaurado(s) ({detalles})."
+        )
+
     if total_ins == 0:
         return (
             f"La base de datos ya está al día: no faltaba ningún registro "
             f"({total_omi} registros verificados ya existían)."
         )
-    detalles = ", ".join(f"{tabla}: +{cant}" for tabla, cant in por_tabla.items())
     return (
         f"Se subieron {total_ins} registro(s) faltante(s) correctamente "
-        f"({ dets if (dets := detalles) else '' }). "
+        f"({detalles}). "
         f"Se conservaron intactos {total_omi} registro(s) que ya existían."
     )
 

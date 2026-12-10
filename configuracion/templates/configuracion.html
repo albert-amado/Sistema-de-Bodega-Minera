@@ -77,10 +77,10 @@
   <!-- Mensajes Django -->
   {% if messages %}
     {% for msg in messages %}
-    <div class="alert alert-{% if msg.tags == 'error' %}danger{% else %}success{% endif %} d-flex align-items-center gap-2 rounded-3 py-2 px-3 mb-3 small fw-semibold" role="alert">
-      <i class="bi bi-{% if msg.tags == 'error' %}exclamation-triangle-fill{% else %}check-circle-fill{% endif %}"></i>
+    <div class="alert sbm-alert alert-{% if 'error' in msg.tags %}danger sbm-alert-error{% elif 'warning' in msg.tags %}warning sbm-alert-warning{% elif 'info' in msg.tags %}info sbm-alert-info{% else %}success sbm-alert-success{% endif %} d-flex align-items-center gap-2 rounded-3 py-2 px-3 mb-3 small fw-semibold" role="alert">
+      <i class="bi bi-{% if 'error' in msg.tags %}exclamation-triangle-fill{% elif 'warning' in msg.tags %}exclamation-circle-fill{% elif 'info' in msg.tags %}info-circle-fill{% else %}check-circle-fill{% endif %}"></i>
       <span>{{ msg }}</span>
-      <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
+      <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Cerrar"></button>
     </div>
     {% endfor %}
   {% endif %}
@@ -178,20 +178,21 @@
 
       <!-- 2. Importar respaldo e historial centralizado de backups/ -->
       <div class="row g-4">
-        <!-- Subir archivo Excel para importar lo que falte -->
+        <!-- Subir archivo Excel para restaurar la copia exacta -->
         <div class="col-12 col-lg-6">
           <div class="p-3 h-100 backup-dropzone d-flex flex-column justify-content-between">
             <div>
               <div class="d-flex align-items-center gap-2 mb-2">
                 <i class="bi bi-cloud-arrow-up-fill fs-5 text-success"></i>
-                <h3 class="h6 fw-bold mb-0">Importar Copia de Seguridad desde Excel</h3>
+                <h3 class="h6 fw-bold mb-0">Restaurar Copia de Seguridad desde Excel</h3>
               </div>
               <p class="small text-secondary mb-3">
-                Selecciona un archivo <code>.xlsx</code> de respaldo. El sistema analizará todas las hojas y <strong>subirá únicamente los registros que falten</strong> sin borrar ni duplicar los existentes.
+                Selecciona un archivo <code>.xlsx</code> de respaldo. El sistema <strong>restaurará la base de datos al estado exacto</strong> de la copia seleccionada (los registros creados posteriormente no se mantendrán).
               </p>
             </div>
 
-            <form method="POST" action="{% url 'configuracion' %}" enctype="multipart/form-data">
+            <form method="POST" action="{% url 'configuracion' %}" enctype="multipart/form-data"
+                  onsubmit="return confirm('¿Deseas restaurar esta copia de seguridad? La base de datos volverá al estado exacto del archivo seleccionado.');">
               {% csrf_token %}
               <input type="hidden" name="accion" value="importar_backup_excel">
               <div class="mb-3">
@@ -199,8 +200,8 @@
                 <input class="form-control form-control-sm" type="file" id="archivo_excel" name="archivo_excel" accept=".xlsx" required>
               </div>
               <button type="submit" class="btn btn-primary fw-bold w-100 d-inline-flex align-items-center justify-content-center gap-2">
-                <i class="bi bi-upload"></i>
-                Importar y Subir Registros Faltantes
+                <i class="bi bi-arrow-counterclockwise"></i>
+                Restaurar Copia de Seguridad
               </button>
             </form>
           </div>
@@ -245,14 +246,15 @@
                            title="Descargar este Excel">
                           <i class="bi bi-download"></i>
                         </a>
-                        <form method="POST" action="{% url 'configuracion' %}" class="d-inline">
+                        <form method="POST" action="{% url 'configuracion' %}" class="d-inline"
+                              onsubmit="return confirm('¿Deseas restaurar la copia {{ b.nombre|escapejs }}? La base de datos volverá al estado exacto de este respaldo.');">
                           {% csrf_token %}
                           <input type="hidden" name="accion" value="restaurar_backup_guardado">
                           <input type="hidden" name="nombre_archivo" value="{{ b.nombre }}">
                           <button type="submit"
                                   class="btn btn-success btn-sm py-0 px-2"
-                                  title="Subir lo que falte desde esta copia">
-                            <i class="bi bi-arrow-repeat me-1"></i>Subir faltantes
+                                  title="Restaurar al estado exacto de esta copia">
+                            <i class="bi bi-arrow-counterclockwise me-1"></i>Restaurar
                           </button>
                         </form>
                       </div>

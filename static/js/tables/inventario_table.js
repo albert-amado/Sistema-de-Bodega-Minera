@@ -1,16 +1,40 @@
-// Custom search filter for Category in DataTables (only for inventario-table)
+// Custom search filter for Category, Almacén & Estante in DataTables (only for inventario-table)
 $.fn.dataTable.ext.search.push(
     function(settings, data, dataIndex) {
         if (settings.nTable.id !== 'inventario-table') {
             return true;
         }
         var selectedCat = $('#inventario-categoria').val();
-        if (!selectedCat) {
-            return true;
-        }
+        var selectedAlm = $('#inventario-almacen').val();
+        var selectedEst = $('#inventario-estante').val();
+
         var row = settings.aoData[dataIndex].nTr;
-        var rowCatId = $(row).find('td.col-categoria').data('categoria-id');
-        return String(rowCatId) === String(selectedCat);
+        if (!row) return true;
+
+        if (selectedCat) {
+            var rowCatId = $(row).find('td.col-categoria').attr('data-categoria-id') || '';
+            if (String(rowCatId) !== String(selectedCat)) {
+                return false;
+            }
+        }
+
+        if (selectedAlm) {
+            var rowAlmId = $(row).find('td.col-ubicacion').attr('data-almacen-id') || '';
+            if (String(rowAlmId) !== String(selectedAlm)) {
+                return false;
+            }
+        }
+
+        if (selectedEst) {
+            var rowEstId = $(row).find('td.col-ubicacion').attr('data-estante-id') || '';
+            if (selectedEst === '__sin_estante__') {
+                if (rowEstId !== '') return false;
+            } else if (String(rowEstId) !== String(selectedEst)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 );
 
@@ -42,17 +66,55 @@ $(document).ready(function() {
         });
     }
 
-    // Filtro de categoría
+    // Sincronizar opciones de estantes según el almacén seleccionado
+    function sincronizarEstantesFiltro() {
+        var almId = $('#inventario-almacen').val();
+        var $estSelect = $('#inventario-estante');
+        var currentEst = $estSelect.val();
+        var stillValid = false;
+
+        $estSelect.find('option').each(function() {
+            var $opt = $(this);
+            var optVal = $opt.val();
+            if (!optVal || optVal === '__sin_estante__') {
+                $opt.prop('hidden', false).prop('disabled', false);
+                if (optVal === currentEst) stillValid = true;
+                return;
+            }
+            var optAlm = String($opt.attr('data-almacen-id') || '');
+            var visible = !almId || optAlm === String(almId);
+            $opt.prop('hidden', !visible).prop('disabled', !visible);
+            if (visible && optVal === currentEst) stillValid = true;
+        });
+
+        if (currentEst && !stillValid) {
+            $estSelect.val('');
+        }
+    }
+
+    // Filtros de categoría, almacén y estante
     $('#inventario-categoria').on('change', function() {
-        table.draw();
+        table.page('first').draw();
     });
 
-    // Limpiar todos los filtros (búsqueda y categoría)
+    $('#inventario-almacen').on('change', function() {
+        sincronizarEstantesFiltro();
+        table.page('first').draw();
+    });
+
+    $('#inventario-estante').on('change', function() {
+        table.page('first').draw();
+    });
+
+    // Limpiar todos los filtros (búsqueda, categoría, almacén y estante)
     $('#btn-limpiar-filtros').on('click', function(e) {
         e.preventDefault();
         $('#inventario-busqueda').val('');
         $('#inventario-busqueda').closest('.sfb-search-group').find('.sbm-search-clear').addClass('d-none');
         $('#inventario-categoria').val('');
+        $('#inventario-almacen').val('');
+        sincronizarEstantesFiltro();
+        $('#inventario-estante').val('');
         if (table) {
             var settings = table.settings()[0];
             if (settings) {
@@ -64,9 +126,9 @@ $(document).ready(function() {
         }
     });
 
-    // Aplicar filtro inicial de categoría si vino por GET
-    var initialCat = $('#inventario-categoria').val();
-    if (initialCat) {
+    // Aplicar filtros iniciales si vinieron por GET
+    sincronizarEstantesFiltro();
+    if ($('#inventario-categoria').val() || $('#inventario-almacen').val() || $('#inventario-estante').val()) {
         table.draw();
     }
 

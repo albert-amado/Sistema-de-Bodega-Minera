@@ -166,7 +166,7 @@ class Herramienta(models.Model):
     def clean(self):
         super().clean()
         if self.codigo_sku:
-            qs = Herramienta.objects.filter(codigo_sku=self.codigo_sku)
+            qs = Herramienta.objects.filter(codigo_sku__iexact=self.codigo_sku)
             if self.pk:
                 qs = qs.exclude(pk=self.pk)
             if qs.exists():

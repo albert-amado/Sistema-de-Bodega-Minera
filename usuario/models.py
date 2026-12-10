@@ -97,11 +97,11 @@ class Usuario(models.Model):
             if len(partes) >= 4:
                 self.primer_nombre, self.segundo_nombre, self.primer_apellido, self.segundo_apellido = partes[0], partes[1], partes[2], " ".join(partes[3:])
             elif len(partes) == 3:
-                self.primer_nombre, self.segundo_nombre, self.primer_apellido = partes[0], partes[1], partes[2]
+                self.primer_nombre, self.segundo_nombre, self.primer_apellido, self.segundo_apellido = partes[0], partes[1], partes[2], ""
             elif len(partes) == 2:
-                self.primer_nombre, self.primer_apellido = partes[0], partes[1]
+                self.primer_nombre, self.segundo_nombre, self.primer_apellido, self.segundo_apellido = partes[0], "", partes[1], ""
             elif len(partes) == 1:
-                self.primer_nombre = partes[0]
+                self.primer_nombre, self.segundo_nombre, self.primer_apellido, self.segundo_apellido = partes[0], "", "", ""
 
     @property
     def correo(self):

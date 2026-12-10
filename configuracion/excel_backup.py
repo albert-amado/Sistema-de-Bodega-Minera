@@ -249,7 +249,7 @@ def parse_xlsx_file(file_obj_or_bytes: Any) -> dict[str, list[dict[str, Any]]]:
     if isinstance(file_obj_or_bytes, (bytes, bytearray)):
         stream = io.BytesIO(file_obj_or_bytes)
     elif isinstance(file_obj_or_bytes, (str, Path)):
-        stream = open(file_obj_or_bytes, "rb")  # noqa: SIM115
+        stream = io.BytesIO(Path(file_obj_or_bytes).read_bytes())
     else:
         file_obj_or_bytes.seek(0)
         stream = io.BytesIO(file_obj_or_bytes.read())
@@ -681,19 +681,47 @@ def _sincronizar_secuencias_bd() -> None:
         logger.warning("No fue necesario o falló el reinicio de secuencias: %s", exc)
 
 
+HOJAS_SISTEMA_VALIDAS = {
+    "Usuarios",
+    "Almacenes",
+    "Estantes",
+    "Proveedores",
+    "Suministros",
+    "Categorias",
+    "Herramientas",
+    "Prestamos",
+    "Detalles_Prestamo",
+    "Devoluciones",
+    "Traslados",
+    "Detalles_Traslado",
+    "Mantenimientos",
+    "Detalles_Mantenimiento",
+    "Bitacoras_Estado",
+}
+
+
 # ─────────────────────────────────────────────────────────────
-#  Importación incremental ("subir lo que falte")
+#  Restauración completa (exacta) o importación incremental
 # ─────────────────────────────────────────────────────────────
-def importar_backup_excel(file_obj_or_bytes: Any) -> dict[str, Any]:
+def importar_backup_excel(file_obj_or_bytes: Any, reemplazar: bool = True) -> dict[str, Any]:
     """
-    Lee un archivo .xlsx de copia de seguridad e inserta únicamente los registros
-    que FALTEN en la base de datos activa, respetando llaves primarias, llaves únicas
-    y relaciones foráneas, sin borrar ni sobrescribir la información existente.
+    Restaura una copia de seguridad .xlsx sobre la base de datos activa.
+
+    - Si reemplazar=True (por defecto): realiza una restauración EXACTA al estado de la copia
+      de seguridad dentro de una transacción atómica (elimina registros creados posteriormente
+      en orden inverso de dependencias FK y vuelve a cargar exactamente los registros del backup).
+    - Si reemplazar=False: realiza una importación incremental insertando solo registros faltantes.
     """
     data = parse_xlsx_file(file_obj_or_bytes)
 
+    if not any(hoja in HOJAS_SISTEMA_VALIDAS for hoja in data.keys()):
+        raise ValueError(
+            "El archivo Excel no corresponde a una copia de seguridad válida del Sistema de Bodega Minera."
+        )
+
     insertados: dict[str, int] = {}
     omitidos: dict[str, int] = {}
+    eliminados: dict[str, int] = {}
 
     def _inc_ins(tabla: str):
         insertados[tabla] = insertados.get(tabla, 0) + 1
@@ -714,6 +742,28 @@ def importar_backup_excel(file_obj_or_bytes: Any) -> dict[str, Any]:
     map_mantenimiento: dict[int, int] = {}
 
     with transaction.atomic():
+        if reemplazar:
+            modelos_orden_borrado = [
+                ("Bitacoras_Estado", BitacoraEstado),
+                ("Detalles_Mantenimiento", DetalleMantenimiento),
+                ("Mantenimientos", Mantenimiento),
+                ("Detalles_Traslado", DetalleTraslado),
+                ("Traslados", Traslado),
+                ("Devoluciones", DevolucionHerramienta),
+                ("Detalles_Prestamo", DetallePrestamo),
+                ("Prestamos", Prestamo),
+                ("Herramientas", Herramienta),
+                ("Categorias", CategoriaHerramienta),
+                ("Suministros", Suministro),
+                ("Proveedores", Proveedor),
+                ("Estantes", Estante),
+                ("Almacenes", Almacen),
+                ("Usuarios", Usuario),
+            ]
+            for nombre_hoja, modelo in modelos_orden_borrado:
+                cantidad_eliminada, _ = modelo.objects.all().delete()
+                if cantidad_eliminada:
+                    eliminados[nombre_hoja] = cantidad_eliminada
         # 1. USUARIOS
         for row in data.get("Usuarios", []):
             doc = _to_str(row.get("documento"))
@@ -1188,10 +1238,14 @@ def importar_backup_excel(file_obj_or_bytes: Any) -> dict[str, Any]:
 
     total_insertados = sum(insertados.values())
     total_omitidos = sum(omitidos.values())
+    total_eliminados = sum(eliminados.values())
     return {
+        "modo": "restauracion_completa" if reemplazar else "incremental",
         "total_insertados": total_insertados,
         "total_omitidos": total_omitidos,
+        "total_eliminados": total_eliminados,
         "insertados_por_tabla": insertados,
         "omitidos_por_tabla": omitidos,
+        "eliminados_por_tabla": eliminados,
     }
 

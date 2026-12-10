@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.db.models import ProtectedError, RestrictedError
 from django.shortcuts import get_object_or_404, redirect, render
 
-from usuario.decorators import admin_required
+from usuario.decorators import admin_required, es_administrador_valido
 
 from .forms import AlmacenForm, EstanteForm
 from .models import Almacen, Estante
@@ -14,7 +14,7 @@ def vista_almacenes(request):
     form = AlmacenForm()
     form_editar = None
     show_modal_editar = False
-    es_admin = request.session.get('usuario_rol', '').lower() in ['admin', 'administrador']
+    es_admin = es_administrador_valido(request)
 
     if request.method == 'POST':
         if not es_admin:
@@ -58,8 +58,15 @@ def vista_almacenes(request):
                 messages.error(request, 'No se puede eliminar el almacén porque contiene estantes o herramientas asociadas.')
             return redirect('almacenes')
 
+    ubicaciones_unicas = sorted({
+        (a.ubicacion or '').strip()
+        for a in almacenes
+        if (a.ubicacion or '').strip()
+    })
+
     context = {
         'almacenes': almacenes,
+        'ubicaciones_unicas': ubicaciones_unicas,
         'form': form,
         'form_editar': form_editar,
         'show_modal': bool(form.errors),
@@ -78,7 +85,7 @@ def vista_estantes(request):
     form = EstanteForm()
     form_editar = None
     show_modal_editar = False
-    es_admin = request.session.get('usuario_rol', '').lower() in ['admin', 'administrador']
+    es_admin = es_administrador_valido(request)
 
     if request.method == 'POST':
         if not es_admin:
