@@ -1,4 +1,4 @@
-/* ── static/css/notificaciones.css (Glassmorphism Verde SENA & Alto Contraste) ── */
+/* ── static/css/notificaciones.css (Glassmorphism con Tokens de var.css) ── */
 /* ── Bottom Bar Layout & Buttons ── */
 aside#aside-sidebar {
   overflow: visible !important;
@@ -17,50 +17,37 @@ body.dark-mode aside#aside-sidebar .nav-bottom,
   z-index: 1040 !important;
   flex-shrink: 0 !important;
   overflow: visible !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.20) !important;
-  background: rgba(20, 82, 42, 0.72) !important;
+  border-top: 1px solid var(--bg-overlay) !important;
+  background: color-mix(in srgb, var(--bg-sidebar) 84%, transparent) !important;
   backdrop-filter: blur(14px) saturate(150%) !important;
   -webkit-backdrop-filter: blur(14px) saturate(150%) !important;
-  box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.14) !important;
+  box-shadow: 0 -4px 16px var(--shadow-color) !important;
 }
-
-html.dark-mode aside#aside-sidebar .nav-bottom,
-body.dark-mode aside#aside-sidebar .nav-bottom,
-[data-theme="dark"] aside#aside-sidebar .nav-bottom {
-  background: rgba(16, 22, 20, 0.84) !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
-  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.45) !important;
-}
-
 .nav-bottom hr,
 aside#aside-sidebar .nav-bottom hr,
 aside hr {
   border: none !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.18) !important;
+  border-top: 1px solid var(--bg-overlay) !important;
   color: var(--text-on-primary) !important;
   opacity: 1 !important;
 }
-
 .aside-bottom-bar {
   display: flex !important;
   flex-direction: row !important;
   align-items: center !important;
   justify-content: space-between !important;
   flex-wrap: nowrap !important;
-  gap: 0.55rem !important;
-  padding: 0.55rem 0.75rem !important;
+  gap: 0.5rem !important;
+  padding: 0.5rem 0.75rem !important;
   width: 100% !important;
   box-sizing: border-box !important;
   overflow: visible !important;
 }
-
 .aside-bottom-bar .dropup {
   flex: 1 1 auto !important;
   min-width: 0 !important;
   position: relative !important;
 }
-
-/* ── Botón Circular Campana (Glassmorphism + Contraste) ── */
 aside#aside-sidebar .btn-notif-bell,
 body.light-mode aside#aside-sidebar .btn-notif-bell,
 html.dark-mode aside#aside-sidebar .btn-notif-bell,
@@ -73,64 +60,50 @@ body.dark-mode aside#aside-sidebar .btn-notif-bell,
   height: 40px !important;
   min-width: 40px !important;
   min-height: 40px !important;
-  background: rgba(255, 255, 255, 0.18) !important;
+  background: var(--bg-overlay) !important;
   backdrop-filter: blur(12px) saturate(155%) !important;
   -webkit-backdrop-filter: blur(12px) saturate(155%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.36) !important;
+  border: 1px solid rgba(255, 255, 255, 0.30) !important;
   border-radius: 50% !important;
-  color: #FFFFFF !important;
+  color: var(--text-on-primary) !important;
   cursor: pointer !important;
   flex-shrink: 0 !important;
   transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease !important;
   position: relative !important;
   padding: 0 !important;
   margin: 0 !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 4px 14px rgba(0, 0, 0, 0.20) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 4px 12px var(--shadow-color) !important;
   outline: none !important;
   appearance: none !important;
   -webkit-appearance: none !important;
 }
-
-html.dark-mode aside#aside-sidebar .btn-notif-bell,
-body.dark-mode aside#aside-sidebar .btn-notif-bell,
-[data-theme="dark"] aside#aside-sidebar .btn-notif-bell {
-  background: rgba(255, 255, 255, 0.10) !important;
-  border-color: rgba(255, 255, 255, 0.22) !important;
-}
-
 aside#aside-sidebar .btn-notif-bell:hover,
 aside#aside-sidebar .btn-notif-bell:focus-visible,
 html.dark-mode aside#aside-sidebar .btn-notif-bell:hover,
-body.dark-mode aside#aside-sidebar .btn-notif-bell:hover,
-html.dark-mode aside#aside-sidebar .btn-notif-bell:focus-visible,
-body.dark-mode aside#aside-sidebar .btn-notif-bell:focus-visible {
-  background: rgba(255, 255, 255, 0.28) !important;
-  border-color: rgba(255, 255, 255, 0.58) !important;
-  color: #FFFFFF !important;
+body.dark-mode aside#aside-sidebar .btn-notif-bell:hover {
+  background: rgba(255, 255, 255, 0.24) !important;
+  border-color: rgba(255, 255, 255, 0.50) !important;
+  color: var(--text-on-primary) !important;
   transform: scale(1.05) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 6px 18px rgba(0, 0, 0, 0.28) !important;
 }
-
 aside#aside-sidebar .btn-notif-bell svg,
 html.dark-mode aside#aside-sidebar .btn-notif-bell svg,
 body.dark-mode aside#aside-sidebar .btn-notif-bell svg,
 [data-theme="dark"] aside#aside-sidebar .btn-notif-bell svg {
   width: 18px !important;
   height: 18px !important;
-  stroke: #FFFFFF !important;
-  color: #FFFFFF !important;
+  stroke: var(--text-on-primary) !important;
+  color: var(--text-on-primary) !important;
   fill: none !important;
   display: block !important;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.28)) !important;
   transition: stroke 0.18s ease !important;
 }
-
 aside#aside-sidebar .aside-notif-badge {
   position: absolute !important;
   top: -4px !important;
   right: -4px !important;
-  background: #DC2626 !important;
-  color: #FFFFFF !important;
+  background: var(--status-danger) !important;
+  color: var(--text-on-primary) !important;
   font-size: 0.68rem !important;
   font-weight: 700 !important;
   font-family: Arial, Helvetica, sans-serif !important;
@@ -142,17 +115,10 @@ aside#aside-sidebar .aside-notif-badge {
   align-items: center !important;
   justify-content: center !important;
   line-height: 1 !important;
-  border: 2px solid #1E6B38 !important;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.40) !important;
+  border: 2px solid var(--bg-sidebar) !important;
+  box-shadow: 0 2px 6px var(--shadow-color-strong) !important;
   z-index: 2 !important;
 }
-
-html.dark-mode aside#aside-sidebar .aside-notif-badge,
-body.dark-mode aside#aside-sidebar .aside-notif-badge {
-  border-color: #101414 !important;
-}
-
-/* ── Pill de Usuario (Glassmorphism Verde & Legible) ── */
 aside#aside-sidebar .btn-profile-pill,
 body.light-mode aside#aside-sidebar .btn-profile-pill,
 html.dark-mode aside#aside-sidebar .btn-profile-pill,
@@ -161,36 +127,27 @@ body.dark-mode aside#aside-sidebar .btn-profile-pill,
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
-  background: rgba(255, 255, 255, 0.16) !important;
+  background: var(--bg-overlay) !important;
   backdrop-filter: blur(12px) saturate(155%) !important;
   -webkit-backdrop-filter: blur(12px) saturate(155%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.32) !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
   border-radius: 50px !important;
-  color: #FFFFFF !important;
+  color: var(--text-on-primary) !important;
   padding: 4px 12px 4px 4px !important;
   transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease !important;
   height: 40px !important;
   min-height: 40px !important;
   width: 100% !important;
   box-sizing: border-box !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 12px rgba(0, 0, 0, 0.16) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 12px var(--shadow-color) !important;
   outline: none !important;
   appearance: none !important;
   -webkit-appearance: none !important;
   cursor: pointer !important;
 }
-
-html.dark-mode aside#aside-sidebar .btn-profile-pill,
-body.dark-mode aside#aside-sidebar .btn-profile-pill,
-[data-theme="dark"] aside#aside-sidebar .btn-profile-pill {
-  background: rgba(255, 255, 255, 0.10) !important;
-  border-color: rgba(255, 255, 255, 0.22) !important;
-}
-
 aside#aside-sidebar .btn-profile-pill::after {
   display: none !important;
 }
-
 aside#aside-sidebar .btn-profile-pill:hover,
 aside#aside-sidebar .btn-profile-pill:focus-visible,
 aside#aside-sidebar .btn-profile-pill[aria-expanded="true"],
@@ -199,12 +156,11 @@ html.dark-mode aside#aside-sidebar .btn-profile-pill:hover,
 body.dark-mode aside#aside-sidebar .btn-profile-pill:hover,
 html.dark-mode aside#aside-sidebar .btn-profile-pill[aria-expanded="true"],
 body.dark-mode aside#aside-sidebar .btn-profile-pill[aria-expanded="true"] {
-  background: rgba(255, 255, 255, 0.26) !important;
-  border-color: rgba(255, 255, 255, 0.55) !important;
-  color: #FFFFFF !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.40), 0 6px 18px rgba(0, 0, 0, 0.24) !important;
+  background: rgba(255, 255, 255, 0.22) !important;
+  border-color: rgba(255, 255, 255, 0.48) !important;
+  color: var(--text-on-primary) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 6px 16px var(--shadow-color-md) !important;
 }
-
 .profile-avatar-circle {
   width: 30px !important;
   height: 30px !important;
@@ -212,31 +168,28 @@ body.dark-mode aside#aside-sidebar .btn-profile-pill[aria-expanded="true"] {
   min-height: 30px !important;
   border-radius: 50% !important;
   background: var(--color-primary) !important;
-  border: 1.5px solid rgba(255, 255, 255, 0.45) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.40) !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
   font-size: 0.76rem !important;
   font-weight: 700 !important;
   letter-spacing: 0.02em !important;
-  color: #FFFFFF !important;
+  color: var(--text-on-primary) !important;
   flex-shrink: 0 !important;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22) !important;
+  box-shadow: 0 2px 6px var(--shadow-color-md) !important;
 }
-
 aside#aside-sidebar .profile-pill-name,
 html.dark-mode aside#aside-sidebar .profile-pill-name,
 body.dark-mode aside#aside-sidebar .profile-pill-name {
   font-size: 0.84rem !important;
   font-weight: 600 !important;
-  color: #FFFFFF !important;
+  color: var(--text-on-primary) !important;
   letter-spacing: 0.01em !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
   white-space: nowrap !important;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25) !important;
 }
-
 aside#aside-sidebar .profile-pill-caret,
 html.dark-mode aside#aside-sidebar .profile-pill-caret,
 body.dark-mode aside#aside-sidebar .profile-pill-caret {
@@ -244,116 +197,94 @@ body.dark-mode aside#aside-sidebar .profile-pill-caret {
   right: 12px !important;
   top: 50% !important;
   font-size: 0.82rem !important;
-  color: rgba(255, 255, 255, 0.88) !important;
+  color: var(--text-on-primary-muted) !important;
   line-height: 1 !important;
   transform: translateY(-50%) rotate(0deg) !important;
   transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1), color 0.18s ease !important;
   transform-origin: center center !important;
   pointer-events: none !important;
 }
-
 aside#aside-sidebar .btn-profile-pill:hover .profile-pill-caret,
 aside#aside-sidebar .btn-profile-pill:focus-visible .profile-pill-caret {
-  color: #FFFFFF !important;
+  color: var(--text-on-primary) !important;
 }
-
 aside#aside-sidebar .btn-profile-pill[aria-expanded="true"] .profile-pill-caret,
 aside#aside-sidebar .btn-profile-pill.show .profile-pill-caret {
   transform: translateY(-50%) rotate(-90deg) !important;
-  color: #FFFFFF !important;
+  color: var(--text-on-primary) !important;
 }
 
-/* ── Profile Dropdown Menu (Glassmorphism Verde SENA & Alto Contraste) ── */
+/* ── Profile Dropdown Menu (Glassmorphism con Tokens de var.css) ── */
 aside#aside-sidebar .aside-profile-dropdown,
 .aside-profile-dropdown {
-  background: rgba(18, 68, 36, 0.84) !important;
+  background: color-mix(in srgb, var(--bg-sidebar) 86%, transparent) !important;
   backdrop-filter: blur(18px) saturate(165%) !important;
   -webkit-backdrop-filter: blur(18px) saturate(165%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.30) !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
   border-radius: 14px !important;
   min-width: 210px !important;
   padding: 0.45rem !important;
   margin-bottom: 0.5rem !important;
-  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
+  box-shadow: 0 14px 36px var(--shadow-color-strong), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
   z-index: 10050 !important;
 }
-
-html.dark-mode aside#aside-sidebar .aside-profile-dropdown,
-body.dark-mode aside#aside-sidebar .aside-profile-dropdown,
-[data-theme="dark"] aside#aside-sidebar .aside-profile-dropdown {
-  background: rgba(16, 26, 22, 0.88) !important;
-  border: 1px solid rgba(74, 222, 128, 0.28) !important;
-  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
-}
-
 .aside-profile-dropdown .profile-role-header {
-  color: #ECFDF5 !important;
+  color: var(--text-on-primary) !important;
   font-size: 0.80rem !important;
   font-weight: 700 !important;
   padding: 0.45rem 0.7rem !important;
   display: flex !important;
   align-items: center !important;
   gap: 0.45rem !important;
-  letter-spacing: 0.01em !important;
 }
-
 .aside-profile-dropdown .profile-role-header i {
-  color: #86EFAC !important;
+  color: var(--color-primary-accent) !important;
   font-size: 1rem !important;
   opacity: 1 !important;
 }
-
 .aside-profile-dropdown .dropdown-divider {
-  border-color: rgba(255, 255, 255, 0.20) !important;
+  border-color: var(--bg-overlay) !important;
   margin: 0.35rem 0 !important;
   opacity: 1 !important;
 }
-
 .aside-profile-dropdown .dropdown-item {
-  color: #FFFFFF !important;
+  color: var(--text-on-primary) !important;
   font-size: 0.86rem !important;
   font-weight: 600 !important;
   border-radius: 9px !important;
   padding: 0.5rem 0.7rem !important;
   transition: background-color 0.15s ease, color 0.15s ease !important;
 }
-
 .aside-profile-dropdown .dropdown-item i {
-  color: #86EFAC !important;
+  color: var(--color-primary-accent) !important;
   font-size: 1rem !important;
   opacity: 1 !important;
   transition: color 0.15s ease !important;
 }
-
-.aside-profile-dropdown .dropdown-item:hover,
-.aside-profile-dropdown .dropdown-item:focus-visible {
-  background-color: rgba(255, 255, 255, 0.18) !important;
-  color: #FFFFFF !important;
-}
-
-.aside-profile-dropdown .dropdown-item:hover i,
-.aside-profile-dropdown .dropdown-item:focus-visible i {
-  color: #FFFFFF !important;
-}
-
-.aside-profile-dropdown .dropdown-item.text-danger {
-  color: #FFD5D5 !important;
-}
-
 .aside-profile-dropdown .dropdown-item.text-danger i {
   color: #FCA5A5 !important;
   opacity: 1 !important;
 }
-
+.aside-profile-dropdown .dropdown-item:hover,
+.aside-profile-dropdown .dropdown-item:focus-visible {
+  background-color: var(--bg-overlay) !important;
+  color: var(--text-on-primary) !important;
+}
+.aside-profile-dropdown .dropdown-item:hover i,
+.aside-profile-dropdown .dropdown-item:focus-visible i {
+  color: var(--text-on-primary) !important;
+}
+.aside-profile-dropdown .dropdown-item.text-danger {
+  color: #FFD5D5 !important;
+}
 .aside-profile-dropdown .dropdown-item.text-danger:hover,
 .aside-profile-dropdown .dropdown-item.text-danger:focus-visible {
-  background-color: rgba(220, 38, 38, 0.34) !important;
-  color: #FFFFFF !important;
+  background-color: var(--status-danger-bg) !important;
+  color: var(--text-on-primary) !important;
 }
-
 .aside-profile-dropdown .dropdown-item.text-danger:hover i,
 .aside-profile-dropdown .dropdown-item.text-danger:focus-visible i {
-  color: #FFFFFF !important;
+  color: var(--text-on-primary) !important;
 }
 
 .aside-notif-panel {

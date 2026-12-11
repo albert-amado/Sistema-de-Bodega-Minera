@@ -163,34 +163,6 @@ body {
   font-size: 0.85rem;
   white-space: nowrap;
 }
-html.dark-mode .sfb-wrap,
-body.dark-mode .sfb-wrap {
-  background: var(--bg-card) !important;
-  border-color: var(--border-color) !important;
-}
-html.dark-mode .sfb-search-input,
-body.dark-mode .sfb-search-input,
-html.dark-mode .sfb-select,
-body.dark-mode .sfb-select {
-  background-color: #11151B !important;
-  color: #F3F4F6 !important;
-  border-color: rgba(255, 255, 255, 0.22) !important;
-}
-html.dark-mode .sfb-search-input::placeholder,
-body.dark-mode .sfb-search-input::placeholder {
-  color: #9CA3AF !important;
-}
-html.dark-mode .sfb-select option,
-body.dark-mode .sfb-select option {
-  background-color: #161B22 !important;
-  color: #F3F4F6 !important;
-}
-html.dark-mode .sfb-btn-secondary,
-body.dark-mode .sfb-btn-secondary {
-  background-color: #1F2630 !important;
-  color: #F3F4F6 !important;
-  border-color: rgba(255, 255, 255, 0.22) !important;
-}
 
 /* ── FOOTER INSTITUCIONAL (MODO CLARO Y MODO OSCURO) ── */
 #main-content {
@@ -281,35 +253,6 @@ body.dark-mode .sfb-btn-secondary {
   gap: 0.5rem 1rem;
   font-size: 0.78rem;
   color: var(--text-muted);
-}
-html.dark-mode .sbm-footer,
-body.dark-mode .sbm-footer {
-  background-color: #14181F;
-  border-top-color: rgba(255, 255, 255, 0.12);
-  color: #D1D5DB;
-}
-html.dark-mode .sbm-footer-title,
-body.dark-mode .sbm-footer-title,
-html.dark-mode .sbm-footer-heading,
-body.dark-mode .sbm-footer-heading {
-  color: #F9FAFB;
-}
-html.dark-mode .sbm-footer-links a,
-body.dark-mode .sbm-footer-links a,
-html.dark-mode .sbm-footer-links button,
-body.dark-mode .sbm-footer-links button {
-  color: #D1D5DB;
-}
-html.dark-mode .sbm-footer-links a:hover,
-body.dark-mode .sbm-footer-links a:hover,
-html.dark-mode .sbm-footer-links button:hover,
-body.dark-mode .sbm-footer-links button:hover {
-  color: #4ADE80;
-}
-html.dark-mode .sbm-footer-bottom,
-body.dark-mode .sbm-footer-bottom {
-  border-top-color: rgba(255, 255, 255, 0.1);
-  color: #9CA3AF;
 }
 @media (max-width: 768px) {
   .sbm-footer-grid {

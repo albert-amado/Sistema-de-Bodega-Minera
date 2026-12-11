@@ -169,13 +169,13 @@ html body.auth-page .input-group-mine .sel-btn {
   transition: border-color 0.25s ease, color 0.25s ease !important;
 }
 
-/* Refuerzo explícito Modo Oscuro para el campo de documento junto al selector CC */
+/* Refuerzo Modo Oscuro para el campo de documento junto al selector CC */
 html.dark-mode body.auth-page .input-group-mine,
 body.dark-mode.auth-page .input-group-mine,
 [data-theme="dark"] body.auth-page .input-group-mine {
-  background-color: #11161E !important;
-  border-color: rgba(255, 255, 255, 0.22) !important;
-  color: #F3F4F6 !important;
+  background-color: var(--bg-input) !important;
+  border-color: var(--border-color) !important;
+  color: var(--text-primary) !important;
 }
 
 html.dark-mode body.auth-page .input-group-mine .mine-input,
@@ -183,43 +183,25 @@ body.dark-mode.auth-page .input-group-mine .mine-input,
 [data-theme="dark"] body.auth-page .input-group-mine .mine-input,
 html.dark-mode body.auth-page #documento,
 body.dark-mode.auth-page #documento {
-  background-color: #11161E !important;
-  color: #F3F4F6 !important;
-  caret-color: #F3F4F6 !important;
+  background-color: var(--bg-input) !important;
+  color: var(--text-primary) !important;
+  caret-color: var(--text-primary) !important;
 }
 
 html.dark-mode body.auth-page .input-group-mine .mine-input::placeholder,
 body.dark-mode.auth-page .input-group-mine .mine-input::placeholder,
 html.dark-mode body.auth-page #documento::placeholder,
 body.dark-mode.auth-page #documento::placeholder {
-  color: #9CA3AF !important;
+  color: var(--text-muted) !important;
   opacity: 1 !important;
 }
 
 html.dark-mode body.auth-page .input-group-mine .sel-btn,
 body.dark-mode.auth-page .input-group-mine .sel-btn,
 [data-theme="dark"] body.auth-page .input-group-mine .sel-btn {
-  background-color: #18202B !important;
-  color: #F3F4F6 !important;
-  border-right: 1.5px solid rgba(255, 255, 255, 0.22) !important;
-}
-
-html.dark-mode body.auth-page .mine-input.full,
-body.dark-mode.auth-page .mine-input.full,
-html.dark-mode body.auth-page select.mine-input,
-body.dark-mode.auth-page select.mine-input {
-  background-color: #11161E !important;
-  border-color: rgba(255, 255, 255, 0.22) !important;
-  color: #F3F4F6 !important;
-}
-
-html.dark-mode body.auth-page input:-webkit-autofill,
-html.dark-mode body.auth-page input:-webkit-autofill:hover,
-html.dark-mode body.auth-page input:-webkit-autofill:focus,
-body.dark-mode.auth-page input:-webkit-autofill {
-  -webkit-box-shadow: 0 0 0 1000px #11161E inset !important;
-  -webkit-text-fill-color: #F3F4F6 !important;
-  caret-color: #F3F4F6 !important;
+  background-color: var(--bg-surface-alt) !important;
+  color: var(--text-primary) !important;
+  border-right: 1.5px solid var(--border-color) !important;
 }
 
 html body.auth-page .alert-mine.warning {
