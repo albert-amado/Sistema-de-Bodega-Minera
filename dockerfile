@@ -36,6 +36,7 @@ COPY --from=builder /install /usr/local
 COPY --chown=app:app . .
 
 RUN mkdir -p /app/staticfiles /app/media \
+    && python manage.py makemigrations almacen chatbot configuracion herramienta prestamo usuario --noinput \
     && python manage.py collectstatic --noinput \
     && chown -R app:app /app
 
