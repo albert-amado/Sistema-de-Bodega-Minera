@@ -24,18 +24,18 @@
       vencido: dark ? '#E5484D' : '#ef4444',
       devuelto: '#10b981',
       parcial: dark ? '#E5A00D' : '#f59e0b',
-      barFill: dark ? 'rgba(57, 169, 0, 0.75)' : 'rgba(57, 169, 0, 0.85)',
+      barFill: dark ? 'rgba(57, 169, 0, 0.78)' : 'rgba(57, 169, 0, 0.85)',
       barHover: '#39A900',
-      barBorder: dark ? 'rgba(74, 222, 128, 0.45)' : '#39A900',
-      gridColor: dark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.06)',
-      textColor: dark ? '#9CA3AF' : '#334155',
-      yTickColor: dark ? '#D1D5DB' : '#0f172a',
+      barBorder: dark ? 'rgba(74, 222, 128, 0.55)' : '#39A900',
+      gridColor: dark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.06)',
+      textColor: dark ? '#E5E7EB' : '#334155',
+      yTickColor: dark ? '#F9FAFB' : '#0f172a',
       borderColor: dark ? '#141619' : '#ffffff',
       tooltipBg: dark ? '#1A1D21' : '#1e293b',
-      tooltipTitle: '#F3F4F6',
-      tooltipBody: '#D1D5DB',
-      tooltipBorder: dark ? 'rgba(255, 255, 255, 0.1)' : '#334155',
-      fontFamily: "'Inter', system-ui, sans-serif"
+      tooltipTitle: '#F9FAFB',
+      tooltipBody: '#E5E7EB',
+      tooltipBorder: dark ? 'rgba(255, 255, 255, 0.18)' : '#334155',
+      fontFamily: 'Arial, Helvetica, sans-serif'
     };
   }
 

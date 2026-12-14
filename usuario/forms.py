@@ -182,6 +182,14 @@ class EditarUsuarioAdminForm(forms.ModelForm):
         max_length=150,
         widget=forms.TextInput(attrs={'class': 'form-control'})
     )
+    correo_personal = forms.EmailField(
+        max_length=100,
+        error_messages={
+            'required': 'El correo electrónico es obligatorio.',
+            'invalid': 'Ingresa un correo electrónico válido.',
+        },
+        widget=forms.EmailInput(attrs={'class': 'form-control'})
+    )
     nueva_password = forms.CharField(
         required=False,
         min_length=8,
@@ -220,7 +228,7 @@ class EditarUsuarioAdminForm(forms.ModelForm):
         correo = (self.cleaned_data.get('correo_personal') or '').strip().lower()
         if not correo:
             raise ValidationError('El correo no puede estar vacío.')
-        qs = Usuario.objects.filter(correo_personal=correo).exclude(documento=self.instance.documento)
+        qs = Usuario.objects.filter(correo_personal__iexact=correo).exclude(documento=self.instance.documento)
         if qs.exists():
             raise ValidationError('Ese correo ya está en uso por otro usuario.')
         return correo

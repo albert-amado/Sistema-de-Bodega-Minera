@@ -4,7 +4,7 @@ from django.contrib import messages
 from django.http import JsonResponse
 from django.shortcuts import redirect
 
-ADMIN_ROLES = ('admin', 'administrador')
+ADMIN_ROLES = ('admin', 'administrador', 'almacenista')
 
 
 def _es_peticion_json(request):

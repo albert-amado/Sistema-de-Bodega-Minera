@@ -161,14 +161,14 @@
     settings._sbmSearchQuery = norm;
     settings._sbmSearchTokens = norm ? norm.split(/\s+/).filter(Boolean) : [];
 
-    // Al filtrar, regresar a la primera página y redibujar
-    dtInstance.page('first').draw('page');
+    // Al filtrar, regresar a la primera página y re-evaluar filtros de búsqueda
+    dtInstance.page('first').draw();
   }
 
   window.createSBMTableSearch = function (dtInstance, options) {
     options = options || {};
     var placeholder = options.placeholder || 'Filtrar registros en esta tabla…';
-    var debounceMs = options.debounceMs || 300;
+    var debounceMs = options.debounceMs || 150;
     var searchTimeout = null;
 
     // Caso A: Si se proporcionó un selector externo (ej. #inventario-busqueda)
@@ -186,7 +186,7 @@
         }
 
         // Listener con debounce
-        $extInput.off('input.sbm keyup.sbm').on('input.sbm keyup.sbm', function () {
+        $extInput.off('input.sbm keyup.sbm search.sbm change.sbm').on('input.sbm keyup.sbm search.sbm change.sbm', function () {
           var val = $(this).val();
           if (val.length > 0) {
             $clearBtn.removeClass('d-none');
@@ -209,13 +209,27 @@
           $extInput.focus();
         });
 
-        // Tecla Escape para limpiar
+        // Tecla Escape para limpiar, Enter para buscar de inmediato
         $extInput.off('keydown.sbm').on('keydown.sbm', function (e) {
           if (e.key === 'Escape' && $extInput.val().length > 0) {
             e.preventDefault();
             $clearBtn.trigger('click.sbm');
+          } else if (e.key === 'Enter') {
+            e.preventDefault();
+            clearTimeout(searchTimeout);
+            applySBMSearch(dtInstance, $extInput.val());
           }
         });
+
+        // Botón explícito "Buscar" dentro de la barra de filtros
+        var $bar = $extInput.closest('.sfb-wrap');
+        if ($bar.length) {
+          $bar.find('.sbm-btn-search').off('click.sbm').on('click.sbm', function (e) {
+            e.preventDefault();
+            clearTimeout(searchTimeout);
+            applySBMSearch(dtInstance, $extInput.val());
+          });
+        }
 
         // Búsqueda inicial si ya tiene valor
         var initVal = $extInput.val();
@@ -237,16 +251,16 @@
 
     var $searchBox = $(
       '<div class="sbm-table-search-wrap">' +
-        '<div class="sbm-search-inner">' +
-          '<svg class="sbm-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-            '<circle cx="11" cy="11" r="8"></circle>' +
-            '<line x1="21" y1="21" x2="16.65" y2="16.65"></line>' +
-          '</svg>' +
-          '<input type="text" class="sbm-search-input" placeholder="' + placeholder + '" autocomplete="off" spellcheck="false">' +
-          '<button type="button" class="sbm-search-clear d-none" title="Limpiar búsqueda" aria-label="Limpiar búsqueda">' +
-            '<i class="bi bi-x-circle-fill"></i>' +
-          '</button>' +
-        '</div>' +
+      '<div class="sbm-search-inner">' +
+      '<svg class="sbm-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+      '<circle cx="11" cy="11" r="8"></circle>' +
+      '<line x1="21" y1="21" x2="16.65" y2="16.65"></line>' +
+      '</svg>' +
+      '<input type="text" class="sbm-search-input" placeholder="' + placeholder + '" autocomplete="off" spellcheck="false">' +
+      '<button type="button" class="sbm-search-clear d-none" title="Limpiar búsqueda" aria-label="Limpiar búsqueda">' +
+      '<i class="bi bi-x-circle-fill"></i>' +
+      '</button>' +
+      '</div>' +
       '</div>'
     );
 
@@ -340,6 +354,10 @@
         externalSearchSelector = '#prestamo-busqueda';
       } else if (tableId === 'devoluciones-table' && $('#devoluciones-busqueda').length) {
         externalSearchSelector = '#devoluciones-busqueda';
+      } else if (tableId === 'almacenes-table' && $('#almacenes-busqueda').length) {
+        externalSearchSelector = '#almacenes-busqueda';
+      } else if (tableId === 'estantes-table' && $('#estantes-busqueda').length) {
+        externalSearchSelector = '#estantes-busqueda';
       }
     }
 
@@ -355,19 +373,19 @@
     // Configuración del DOM: Si hay buscador externo, no duplicamos 'f' en la tarjeta
     var defaultDomWithFilter = exportButtons.length
       ? '<"row mb-3 align-items-center g-2"<"col-md-3 col-sm-6"l><"col-md-5 col-sm-12 text-md-center my-2 my-md-0"B><"col-md-4 col-sm-6 text-md-end"f>>' +
-        't' +
-        '<"row mt-3 align-items-center g-2"<"col-md-6 col-sm-12 text-muted small"i><"col-md-6 col-sm-12 d-flex justify-content-md-end"p>>'
+      't' +
+      '<"row mt-3 align-items-center g-2"<"col-md-6 col-sm-12 text-muted small"i><"col-md-6 col-sm-12 d-flex justify-content-md-end"p>>'
       : '<"row mb-3 align-items-center g-2"<"col-md-6 col-sm-6"l><"col-md-6 col-sm-6 text-md-end"f>>' +
-        't' +
-        '<"row mt-3 align-items-center g-2"<"col-md-6 col-sm-12 text-muted small"i><"col-md-6 col-sm-12 d-flex justify-content-md-end"p>>';
+      't' +
+      '<"row mt-3 align-items-center g-2"<"col-md-6 col-sm-12 text-muted small"i><"col-md-6 col-sm-12 d-flex justify-content-md-end"p>>';
 
     var defaultDomWithoutFilter = exportButtons.length
       ? '<"row mb-3 align-items-center g-2"<"col-md-4 col-sm-6"l><"col-md-8 col-sm-6 text-md-end"B>>' +
-        't' +
-        '<"row mt-3 align-items-center g-2"<"col-md-6 col-sm-12 text-muted small"i><"col-md-6 col-sm-12 d-flex justify-content-md-end"p>>'
+      't' +
+      '<"row mt-3 align-items-center g-2"<"col-md-6 col-sm-12 text-muted small"i><"col-md-6 col-sm-12 d-flex justify-content-md-end"p>>'
       : '<"row mb-3 align-items-center g-2"<"col-md-6 col-sm-6"l><"col-md-6 col-sm-6 text-md-end">> ' +
-        't' +
-        '<"row mt-3 align-items-center g-2"<"col-md-6 col-sm-12 text-muted small"i><"col-md-6 col-sm-12 d-flex justify-content-md-end"p>>';
+      't' +
+      '<"row mt-3 align-items-center g-2"<"col-md-6 col-sm-12 text-muted small"i><"col-md-6 col-sm-12 d-flex justify-content-md-end"p>>';
 
     var calculatedDom = userOptions.dom || (externalSearchSelector ? defaultDomWithoutFilter : defaultDomWithFilter);
 
@@ -409,8 +427,8 @@
             placeholder: searchPlaceholder
           });
         } else {
-          // Si no tiene buscador externo, reemplazar el contenedor .dataTables_filter con el componente SBM
-          var $filter = $(container).find('.dataTables_filter');
+          // Si no tiene buscador externo, reemplazar el contenedor .dt-search / .dataTables_filter con el componente SBM
+          var $filter = $(container).find('.dt-search, .dataTables_filter').first();
           if ($filter.length) {
             window.createSBMTableSearch(api, {
               container: $filter,
@@ -433,9 +451,9 @@
           if (rawQuery) {
             $emptyCell.html(
               '<div class="sbm-empty-search">' +
-                '<div class="sbm-empty-search-icon"><i class="bi bi-search"></i></div>' +
-                '<div class="sbm-empty-search-title">Sin resultados para "' + $('<div>').text(rawQuery).html() + '"</div>' +
-                '<div class="sbm-empty-search-desc">No se encontraron registros que coincidan con la búsqueda. Intenta con otro término o limpia el filtro.</div>' +
+              '<div class="sbm-empty-search-icon"><i class="bi bi-search"></i></div>' +
+              '<div class="sbm-empty-search-title">Sin resultados para "' + $('<div>').text(rawQuery).html() + '"</div>' +
+              '<div class="sbm-empty-search-desc">No se encontraron registros que coincidan con la búsqueda. Intenta con otro término o limpia el filtro.</div>' +
               '</div>'
             );
           } else if (emptyStateHtml) {

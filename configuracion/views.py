@@ -22,10 +22,14 @@ from .db_tester import DatabaseConnectionTester
 from .excel_backup import (
     exportar_backup_excel,
     importar_backup_excel,
-    listar_backups_excel,
 )
 from .manager import ConfigurationManager
 from .schemas import DatabaseTarget
+from .sql_backup import (
+    exportar_backup_sql,
+    importar_backup_sql,
+    listar_backups_sistema,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -44,30 +48,59 @@ def _forzar_recarga():
 
 
 def _crear_respaldo_seguridad_excel() -> tuple[str | None, str | None]:
-    """Genera y guarda una copia de seguridad Excel en backups/ antes de operar sobre la BD."""
+    """Genera y guarda una copia de seguridad SQL cifrada en backups/ antes de operar sobre la BD."""
     try:
-        _, filename = exportar_backup_excel(guardar_en_disco=True)
+        _, filename = exportar_backup_sql(cifrar=True, guardar_en_disco=True)
         return filename, None
     except Exception as exc:
-        logger.warning("No se pudo generar copia de seguridad preventiva en Excel: %s", exc)
+        logger.warning("No se pudo generar copia de seguridad preventiva: %s", exc)
         return None, str(exc)
 
 
 def _formatear_resumen_importacion(resultado: dict) -> str:
+    modo = resultado.get("modo", "restauracion_completa")
     total_ins = resultado.get("total_insertados", 0)
     total_omi = resultado.get("total_omitidos", 0)
+    formato = resultado.get("formato", "")
     por_tabla = resultado.get("insertados_por_tabla", {})
+    detalles = ", ".join(f"{tabla}: {cant}" for tabla, cant in por_tabla.items())
+
+    if modo == "restauracion_completa":
+        prefijo = f"[{formato}] " if formato else ""
+        if total_ins == 0:
+            return f"{prefijo}Copia de seguridad restaurada correctamente: la base de datos volvió al estado exacto del respaldo."
+        extra = f" ({detalles})" if detalles else ""
+        return (
+            f"{prefijo}Copia de seguridad restaurada al estado exacto del respaldo: "
+            f"{total_ins} registro(s) restaurado(s){extra}."
+        )
+
     if total_ins == 0:
         return (
             f"La base de datos ya está al día: no faltaba ningún registro "
             f"({total_omi} registros verificados ya existían)."
         )
-    detalles = ", ".join(f"{tabla}: +{cant}" for tabla, cant in por_tabla.items())
     return (
         f"Se subieron {total_ins} registro(s) faltante(s) correctamente "
-        f"({ dets if (dets := detalles) else '' }). "
+        f"({detalles}). "
         f"Se conservaron intactos {total_omi} registro(s) que ya existían."
     )
+
+
+@admin_required
+def exportar_sql_view(request):
+    """Genera y descarga la copia de seguridad en formato SQL compatible (cifrada por defecto)."""
+    cifrar = request.GET.get("cifrar", "1").strip() not in ("0", "false", "no")
+    try:
+        sql_bytes, filename = exportar_backup_sql(cifrar=cifrar, guardar_en_disco=True)
+        content_type = "application/octet-stream" if cifrar else "application/sql; charset=utf-8"
+        response = HttpResponse(sql_bytes, content_type=content_type)
+        response["Content-Disposition"] = f'attachment; filename="{filename}"'
+        return response
+    except Exception as e:
+        logger.exception("Error al generar la copia de seguridad SQL")
+        messages.error(request, f"No se pudo generar la copia de seguridad SQL: {e}")
+        return redirect("configuracion")
 
 
 @admin_required
@@ -89,15 +122,19 @@ def exportar_excel_view(request):
 
 @admin_required
 def descargar_backup_guardado_view(request, filename: str):
-    """Permite descargar una copia de seguridad .xlsx previamente guardada en backups/."""
+    """Permite descargar una copia de seguridad (.sql.enc, .sql o .xlsx) guardada en backups/."""
     nombre_limpio = Path(filename).name
+    nombre_lower = nombre_limpio.lower()
     ruta = Path(settings.BASE_DIR) / "backups" / nombre_limpio
-    if not ruta.exists() or ruta.suffix.lower() != ".xlsx":
+    if not ruta.exists() or not nombre_lower.endswith((".sql.enc", ".sql", ".xlsx")):
         raise Http404("El archivo de copia de seguridad no existe.")
-    response = HttpResponse(
-        ruta.read_bytes(),
-        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    )
+    if nombre_lower.endswith(".xlsx"):
+        content_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    elif nombre_lower.endswith(".sql"):
+        content_type = "application/sql; charset=utf-8"
+    else:
+        content_type = "application/octet-stream"
+    response = HttpResponse(ruta.read_bytes(), content_type=content_type)
     response["Content-Disposition"] = f'attachment; filename="{nombre_limpio}"'
     return response
 
@@ -109,39 +146,50 @@ def configuracion_view(request):
     if request.method == "POST":
         accion = request.POST.get("accion", "").strip()
 
-        # ── 1. Exportar Copia de Seguridad en Excel (.xlsx) ──
+        # ── 1. Exportar Copia de Seguridad SQL / Excel ──
+        if accion == "exportar_backup_sql":
+            return exportar_sql_view(request)
+
         if accion == "exportar_backup_excel":
             return exportar_excel_view(request)
 
-        # ── 2. Importar Copia de Seguridad desde archivo Excel subido (sube lo que falte) ──
-        if accion == "importar_backup_excel":
-            archivo = request.FILES.get("archivo_excel")
+        # ── 2. Restaurar Copia de Seguridad desde archivo subido (.sql.enc, .sql o .xlsx) ──
+        if accion in ("importar_backup_sql", "importar_backup_excel"):
+            archivo = request.FILES.get("archivo_backup") or request.FILES.get("archivo_excel")
             if not archivo:
-                messages.error(request, "Debes seleccionar un archivo Excel (.xlsx) para importar.")
+                messages.error(request, "Debes seleccionar un archivo de copia de seguridad (.sql.enc, .sql o .xlsx).")
                 return redirect("configuracion")
-            if not archivo.name.lower().endswith(".xlsx"):
-                messages.error(request, "Formato no válido. Selecciona un archivo con extensión .xlsx.")
+            nombre_lower = archivo.name.lower()
+            if not nombre_lower.endswith((".sql.enc", ".sql", ".xlsx")):
+                messages.error(request, "Formato no válido. Usa un archivo .sql.enc, .sql o .xlsx.")
                 return redirect("configuracion")
             try:
-                resultado = importar_backup_excel(archivo)
+                if nombre_lower.endswith((".sql.enc", ".sql")):
+                    resultado = importar_backup_sql(archivo)
+                else:
+                    resultado = importar_backup_excel(archivo)
                 messages.success(request, _formatear_resumen_importacion(resultado))
             except Exception as e:
-                logger.exception("Error importando copia de seguridad desde Excel")
-                messages.error(request, f"Error al importar la copia de seguridad Excel: {e}")
+                logger.exception("Error restaurando copia de seguridad")
+                messages.error(request, f"Error al restaurar la copia de seguridad: {e}")
             return redirect("configuracion")
 
-        # ── 3. Importar / Restaurar faltantes desde un backup .xlsx guardado en backups/ ──
+        # ── 3. Restaurar copia guardada en backups/ (.sql.enc, .sql o .xlsx) ──
         if accion == "restaurar_backup_guardado":
             nombre_archivo = Path(request.POST.get("nombre_archivo", "").strip()).name
+            nombre_lower = nombre_archivo.lower()
             ruta = Path(settings.BASE_DIR) / "backups" / nombre_archivo
-            if not nombre_archivo or not ruta.exists() or ruta.suffix.lower() != ".xlsx":
+            if not nombre_archivo or not ruta.exists() or not nombre_lower.endswith((".sql.enc", ".sql", ".xlsx")):
                 messages.error(request, "El archivo de respaldo seleccionado no existe.")
                 return redirect("configuracion")
             try:
-                resultado = importar_backup_excel(ruta)
+                if nombre_lower.endswith((".sql.enc", ".sql")):
+                    resultado = importar_backup_sql(ruta)
+                else:
+                    resultado = importar_backup_excel(ruta)
                 messages.success(request, _formatear_resumen_importacion(resultado))
             except Exception as e:
-                logger.exception("Error restaurando backup guardado en Excel")
+                logger.exception("Error restaurando backup guardado")
                 messages.error(request, f"Error al restaurar desde {nombre_archivo}: {e}")
             return redirect("configuracion")
 
@@ -234,13 +282,13 @@ def configuracion_view(request):
 
     config = Config()
     config.almacenamiento = almacenamiento_actual
-    backups_excel = listar_backups_excel()
+    backups_sistema = listar_backups_sistema()
     return render(
         request,
         "configuracion.html",
         {
             "config": config,
-            "backups_excel": backups_excel,
+            "backups_sistema": backups_sistema,
         },
     )
 

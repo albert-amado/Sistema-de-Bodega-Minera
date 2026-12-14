@@ -69,9 +69,11 @@ class DatabaseProfile:
             "OPTIONS": {},
         }
 
-        if self.driver == DatabaseDriver.POSTGRESQL and self.ssl_mode != "disable":
-            cfg["OPTIONS"]["sslmode"] = self.ssl_mode
-            cfg["OPTIONS"]["connect_timeout"] = self.timeout_sec
+        if self.driver == DatabaseDriver.POSTGRESQL:
+            cfg["DISABLE_SERVER_SIDE_CURSORS"] = True
+            if self.ssl_mode != "disable":
+                cfg["OPTIONS"]["sslmode"] = self.ssl_mode
+                cfg["OPTIONS"]["connect_timeout"] = self.timeout_sec
 
         return cfg
 

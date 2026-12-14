@@ -8,21 +8,18 @@
 
 {% if messages %}
 {% for message in messages %}
-<div class="alert alert-dismissible fade show d-flex align-items-center gap-2 alert-custom" role="alert">
-  {% if message.tags == 'error' %}
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#c0392b" stroke-width="2.2">
-    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-    <line x1="12" y1="9" x2="12" y2="13" />
-    <line x1="12" y1="17" x2="12.01" y2="17" />
-  </svg>
+<div class="alert alert-dismissible fade show d-flex align-items-center gap-2 sbm-alert {% if 'error' in message.tags %}alert-danger sbm-alert-error{% elif 'warning' in message.tags %}alert-warning sbm-alert-warning{% elif 'info' in message.tags %}alert-info sbm-alert-info{% else %}alert-success sbm-alert-success{% endif %}" role="alert">
+  {% if 'error' in message.tags %}
+  <i class="bi bi-exclamation-triangle-fill fs-5 flex-shrink-0" aria-hidden="true"></i>
+  {% elif 'warning' in message.tags %}
+  <i class="bi bi-exclamation-circle-fill fs-5 flex-shrink-0" aria-hidden="true"></i>
+  {% elif 'info' in message.tags %}
+  <i class="bi bi-info-circle-fill fs-5 flex-shrink-0" aria-hidden="true"></i>
   {% else %}
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#27ae60" stroke-width="2.2">
-    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-    <polyline points="22 4 12 14.01 9 11.01" />
-  </svg>
+  <i class="bi bi-check-circle-fill fs-5 flex-shrink-0" aria-hidden="true"></i>
   {% endif %}
-  <span>{{ message }}</span>
-  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+  <span class="fw-semibold">{{ message }}</span>
+  <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Cerrar"></button>
 </div>
 {% endfor %}
 {% endif %}
@@ -56,6 +53,43 @@
       </div>
     </div>
   </div>
+</div>
+
+<!-- ══ BARRA DE FILTROS DE ALMACENES ══ -->
+<div class="sfb-wrap sfb-wrap-multi mb-4">
+  <div class="sfb-search-group">
+    <i class="bi bi-search sfb-search-icon"></i>
+    <input type="text" id="almacenes-busqueda" class="sfb-search-input"
+           placeholder="Buscar almacén por nombre, ubicación o dimensiones…"
+           aria-label="Buscar almacén por nombre, ubicación o dimensiones"
+           autocomplete="off">
+  </div>
+
+  <div class="sfb-divider"></div>
+
+  <select id="almacenes-filtro-ubicacion" class="sfb-select" aria-label="Filtrar por ubicación">
+    <option value="">— Todas las Ubicaciones —</option>
+    {% for ubi in ubicaciones_unicas %}
+    <option value="{{ ubi }}">{{ ubi }}</option>
+    {% endfor %}
+    <option value="__sin_ubicacion__">Sin ubicación especificada</option>
+  </select>
+
+  <select id="almacenes-filtro-estantes" class="sfb-select" aria-label="Filtrar por cantidad de estantes">
+    <option value="">— Cantidad de Estantes —</option>
+    <option value="0">Sin estantes (0)</option>
+    <option value="1+">Con estantes (1 o más)</option>
+    <option value="3+">3 o más estantes</option>
+  </select>
+
+  <div class="sfb-divider"></div>
+
+  <button type="button" id="btn-buscar-almacenes" class="sfb-btn-primary sbm-btn-search" title="Buscar almacenes">
+    <i class="bi bi-search"></i> Buscar
+  </button>
+  <button type="button" id="btn-limpiar-almacenes" class="sfb-btn-secondary" title="Limpiar filtros">
+    <i class="bi bi-x-circle"></i> Limpiar
+  </button>
 </div>
 
 <div class="card table-card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
@@ -100,7 +134,8 @@
         <tr
           data-alm-id="{{ almacen.pk }}"
           data-alm-nombre="{{ almacen.nombre|escapejs }}"
-          data-alm-ubicacion="{{ almacen.ubicacion|default:''|escapejs }}"
+          data-alm-ubicacion="{{ almacen.ubicacion|default:'' }}"
+          data-alm-estantes-count="{{ almacen.estantes.count|default:0 }}"
           data-alm-dimensiones="{{ almacen.dimensiones|default:''|escapejs }}"
         >
           <!-- ID -->

@@ -1,20 +1,30 @@
-/* ── static/css/notificaciones.css (Adaptado a Paleta Institucional SENA) ── */
+/* ── static/css/notificaciones.css (Glassmorphism con Tokens de var.css) ── */
 /* ── Bottom Bar Layout & Buttons ── */
-.nav-bottom,
-aside .nav-bottom {
+aside#aside-sidebar {
+  overflow: visible !important;
+}
+
+aside#aside-sidebar .nav-bottom,
+body.light-mode aside#aside-sidebar .nav-bottom,
+html.dark-mode aside#aside-sidebar .nav-bottom,
+body.dark-mode aside#aside-sidebar .nav-bottom,
+[data-theme="dark"] aside#aside-sidebar .nav-bottom {
   margin-top: auto !important;
   position: sticky !important;
   bottom: 0 !important;
   left: 0 !important;
   right: 0 !important;
-  z-index: 1020 !important;
+  z-index: 1040 !important;
   flex-shrink: 0 !important;
+  overflow: visible !important;
   border-top: 1px solid var(--bg-overlay) !important;
-  background: var(--bg-sidebar) !important;
-  box-shadow: none !important;
+  background: color-mix(in srgb, var(--bg-sidebar) 84%, transparent) !important;
+  backdrop-filter: blur(14px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(150%) !important;
+  box-shadow: 0 -4px 16px var(--shadow-color) !important;
 }
 .nav-bottom hr,
-aside .nav-bottom hr,
+aside#aside-sidebar .nav-bottom hr,
 aside hr {
   border: none !important;
   border-top: 1px solid var(--bg-overlay) !important;
@@ -31,42 +41,55 @@ aside hr {
   padding: 0.5rem 0.75rem !important;
   width: 100% !important;
   box-sizing: border-box !important;
+  overflow: visible !important;
 }
 .aside-bottom-bar .dropup {
   flex: 1 1 auto !important;
   min-width: 0 !important;
+  position: relative !important;
 }
-.btn-notif-bell {
+aside#aside-sidebar .btn-notif-bell,
+body.light-mode aside#aside-sidebar .btn-notif-bell,
+html.dark-mode aside#aside-sidebar .btn-notif-bell,
+body.dark-mode aside#aside-sidebar .btn-notif-bell,
+[data-theme="dark"] aside#aside-sidebar .btn-notif-bell {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  width: 38px !important;
-  height: 38px !important;
-  min-width: 38px !important;
-  min-height: 38px !important;
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+  min-height: 40px !important;
   background: var(--bg-overlay) !important;
-  border: 1px solid var(--bg-overlay) !important;
+  backdrop-filter: blur(12px) saturate(155%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(155%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.30) !important;
   border-radius: 50% !important;
   color: var(--text-on-primary) !important;
   cursor: pointer !important;
   flex-shrink: 0 !important;
-  transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease, color 0.18s ease !important;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease !important;
   position: relative !important;
   padding: 0 !important;
   margin: 0 !important;
-  box-shadow: none !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 4px 12px var(--shadow-color) !important;
   outline: none !important;
   appearance: none !important;
   -webkit-appearance: none !important;
 }
-.btn-notif-bell:hover,
-.btn-notif-bell:focus {
-  background: var(--bg-overlay) !important;
-  border-color: var(--bg-overlay) !important;
+aside#aside-sidebar .btn-notif-bell:hover,
+aside#aside-sidebar .btn-notif-bell:focus-visible,
+html.dark-mode aside#aside-sidebar .btn-notif-bell:hover,
+body.dark-mode aside#aside-sidebar .btn-notif-bell:hover {
+  background: rgba(255, 255, 255, 0.24) !important;
+  border-color: rgba(255, 255, 255, 0.50) !important;
   color: var(--text-on-primary) !important;
-  transform: scale(1.04) !important;
+  transform: scale(1.05) !important;
 }
-.btn-notif-bell svg {
+aside#aside-sidebar .btn-notif-bell svg,
+html.dark-mode aside#aside-sidebar .btn-notif-bell svg,
+body.dark-mode aside#aside-sidebar .btn-notif-bell svg,
+[data-theme="dark"] aside#aside-sidebar .btn-notif-bell svg {
   width: 18px !important;
   height: 18px !important;
   stroke: var(--text-on-primary) !important;
@@ -75,80 +98,91 @@ aside hr {
   display: block !important;
   transition: stroke 0.18s ease !important;
 }
-.btn-notif-bell:hover svg,
-.btn-notif-bell:focus svg {
-  stroke: var(--text-on-primary) !important;
-  color: var(--text-on-primary) !important;
-}
-.aside-notif-badge {
+aside#aside-sidebar .aside-notif-badge {
   position: absolute !important;
-  top: -2px !important;
-  right: -2px !important;
+  top: -4px !important;
+  right: -4px !important;
   background: var(--status-danger) !important;
   color: var(--text-on-primary) !important;
-  font-size: 0.65rem !important;
+  font-size: 0.68rem !important;
   font-weight: 700 !important;
-  font-family: var(--font-mono, monospace) !important;
-  border-radius: 50% !important;
-  width: 16px !important;
-  height: 16px !important;
+  font-family: Arial, Helvetica, sans-serif !important;
+  border-radius: 999px !important;
+  min-width: 19px !important;
+  height: 19px !important;
+  padding: 0 5px !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
   line-height: 1 !important;
   border: 2px solid var(--bg-sidebar) !important;
-  box-shadow: 0 2px 4px var(--shadow-color-strong) !important;
+  box-shadow: 0 2px 6px var(--shadow-color-strong) !important;
+  z-index: 2 !important;
 }
-.btn-profile-pill {
+aside#aside-sidebar .btn-profile-pill,
+body.light-mode aside#aside-sidebar .btn-profile-pill,
+html.dark-mode aside#aside-sidebar .btn-profile-pill,
+body.dark-mode aside#aside-sidebar .btn-profile-pill,
+[data-theme="dark"] aside#aside-sidebar .btn-profile-pill {
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
   background: var(--bg-overlay) !important;
-  border: 1.5px solid var(--bg-overlay) !important;
+  backdrop-filter: blur(12px) saturate(155%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(155%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
   border-radius: 50px !important;
   color: var(--text-on-primary) !important;
   padding: 4px 12px 4px 4px !important;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
-  height: 38px !important;
-  min-height: 38px !important;
+  transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease !important;
+  height: 40px !important;
+  min-height: 40px !important;
   width: 100% !important;
   box-sizing: border-box !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 12px var(--shadow-color) !important;
   outline: none !important;
   appearance: none !important;
   -webkit-appearance: none !important;
   cursor: pointer !important;
 }
-.btn-profile-pill::after {
+aside#aside-sidebar .btn-profile-pill::after {
   display: none !important;
 }
-.btn-profile-pill:hover,
-.btn-profile-pill:focus,
-.btn-profile-pill[aria-expanded="true"],
-.btn-profile-pill.show {
-  background: var(--bg-overlay) !important;
-  border-color: var(--bg-overlay) !important;
+aside#aside-sidebar .btn-profile-pill:hover,
+aside#aside-sidebar .btn-profile-pill:focus-visible,
+aside#aside-sidebar .btn-profile-pill[aria-expanded="true"],
+aside#aside-sidebar .btn-profile-pill.show,
+html.dark-mode aside#aside-sidebar .btn-profile-pill:hover,
+body.dark-mode aside#aside-sidebar .btn-profile-pill:hover,
+html.dark-mode aside#aside-sidebar .btn-profile-pill[aria-expanded="true"],
+body.dark-mode aside#aside-sidebar .btn-profile-pill[aria-expanded="true"] {
+  background: rgba(255, 255, 255, 0.22) !important;
+  border-color: rgba(255, 255, 255, 0.48) !important;
   color: var(--text-on-primary) !important;
-  box-shadow: 0 2px 8px var(--shadow-color-strong) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 6px 16px var(--shadow-color-md) !important;
 }
 .profile-avatar-circle {
-  width: 28px !important;
-  height: 28px !important;
-  min-width: 28px !important;
-  min-height: 28px !important;
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  min-height: 30px !important;
   border-radius: 50% !important;
   background: var(--color-primary) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.40) !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  font-size: 0.75rem !important;
+  font-size: 0.76rem !important;
   font-weight: 700 !important;
   letter-spacing: 0.02em !important;
   color: var(--text-on-primary) !important;
   flex-shrink: 0 !important;
-  box-shadow: 0 1px 3px var(--shadow-color-md) !important;
+  box-shadow: 0 2px 6px var(--shadow-color-md) !important;
 }
-.profile-pill-name {
-  font-size: 0.82rem !important;
+aside#aside-sidebar .profile-pill-name,
+html.dark-mode aside#aside-sidebar .profile-pill-name,
+body.dark-mode aside#aside-sidebar .profile-pill-name {
+  font-size: 0.84rem !important;
   font-weight: 600 !important;
   color: var(--text-on-primary) !important;
   letter-spacing: 0.01em !important;
@@ -156,7 +190,9 @@ aside hr {
   text-overflow: ellipsis !important;
   white-space: nowrap !important;
 }
-.profile-pill-caret {
+aside#aside-sidebar .profile-pill-caret,
+html.dark-mode aside#aside-sidebar .profile-pill-caret,
+body.dark-mode aside#aside-sidebar .profile-pill-caret {
   position: absolute !important;
   right: 12px !important;
   top: 50% !important;
@@ -168,82 +204,87 @@ aside hr {
   transform-origin: center center !important;
   pointer-events: none !important;
 }
-.btn-profile-pill:hover .profile-pill-caret,
-.btn-profile-pill:focus .profile-pill-caret {
+aside#aside-sidebar .btn-profile-pill:hover .profile-pill-caret,
+aside#aside-sidebar .btn-profile-pill:focus-visible .profile-pill-caret {
   color: var(--text-on-primary) !important;
 }
-.btn-profile-pill[aria-expanded="true"] .profile-pill-caret,
-.btn-profile-pill.show .profile-pill-caret {
+aside#aside-sidebar .btn-profile-pill[aria-expanded="true"] .profile-pill-caret,
+aside#aside-sidebar .btn-profile-pill.show .profile-pill-caret {
   transform: translateY(-50%) rotate(-90deg) !important;
   color: var(--text-on-primary) !important;
 }
 
-/* ── Profile Dropdown Menu (High Contrast & Clear Icons) ── */
+/* ── Profile Dropdown Menu (Glassmorphism con opacidad equilibrada y alto contraste) ── */
+aside#aside-sidebar .aside-profile-dropdown,
 .aside-profile-dropdown {
-  background: var(--color-secondary) !important;
-  border: 1px solid var(--bg-overlay) !important;
-  border-radius: 12px !important;
-  min-width: 190px !important;
-  padding: 0.4rem !important;
-  box-shadow: 0 10px 30px var(--shadow-color-strong) !important;
-  z-index: 10000 !important;
+  background: color-mix(in srgb, var(--bg-sidebar) 88%, rgba(10, 20, 15, 0.35)) !important;
+  backdrop-filter: blur(18px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(165%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  border-radius: 14px !important;
+  min-width: 210px !important;
+  padding: 0.45rem !important;
+  margin-bottom: 0.5rem !important;
+  box-shadow: 0 14px 36px var(--shadow-color-strong), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+  z-index: 10050 !important;
 }
 .aside-profile-dropdown .profile-role-header {
-  color: var(--text-on-primary-muted) !important;
-  font-size: 0.78rem !important;
-  font-weight: 600 !important;
-  padding: 0.4rem 0.65rem !important;
+  color: var(--text-on-primary) !important;
+  font-size: 0.80rem !important;
+  font-weight: 700 !important;
+  padding: 0.45rem 0.7rem !important;
   display: flex !important;
   align-items: center !important;
+  gap: 0.45rem !important;
 }
 .aside-profile-dropdown .profile-role-header i {
-  color: var(--color-primary) !important;
+  color: var(--color-primary-accent) !important;
   font-size: 1rem !important;
   opacity: 1 !important;
 }
 .aside-profile-dropdown .dropdown-divider {
-  border-color: var(--border-color) !important;
+  border-color: var(--bg-overlay) !important;
   margin: 0.35rem 0 !important;
   opacity: 1 !important;
 }
 .aside-profile-dropdown .dropdown-item {
   color: var(--text-on-primary) !important;
   font-size: 0.86rem !important;
-  font-weight: 500 !important;
-  border-radius: 8px !important;
-  padding: 0.45rem 0.65rem !important;
+  font-weight: 600 !important;
+  border-radius: 9px !important;
+  padding: 0.5rem 0.7rem !important;
   transition: background-color 0.15s ease, color 0.15s ease !important;
 }
 .aside-profile-dropdown .dropdown-item i {
-  color: var(--color-primary) !important;
+  color: var(--color-primary-accent) !important;
   font-size: 1rem !important;
   opacity: 1 !important;
   transition: color 0.15s ease !important;
 }
 .aside-profile-dropdown .dropdown-item.text-danger i {
-  color: var(--status-danger) !important;
+  color: #FCA5A5 !important;
   opacity: 1 !important;
 }
 .aside-profile-dropdown .dropdown-item:hover,
-.aside-profile-dropdown .dropdown-item:focus {
-  background-color: var(--border-color) !important;
+.aside-profile-dropdown .dropdown-item:focus-visible {
+  background-color: var(--bg-overlay) !important;
   color: var(--text-on-primary) !important;
 }
 .aside-profile-dropdown .dropdown-item:hover i,
-.aside-profile-dropdown .dropdown-item:focus i {
+.aside-profile-dropdown .dropdown-item:focus-visible i {
   color: var(--text-on-primary) !important;
 }
 .aside-profile-dropdown .dropdown-item.text-danger {
-  color: var(--status-danger) !important;
+  color: #FFD5D5 !important;
 }
 .aside-profile-dropdown .dropdown-item.text-danger:hover,
-.aside-profile-dropdown .dropdown-item.text-danger:focus {
+.aside-profile-dropdown .dropdown-item.text-danger:focus-visible {
   background-color: var(--status-danger-bg) !important;
-  color: var(--status-danger-border) !important;
+  color: var(--text-on-primary) !important;
 }
 .aside-profile-dropdown .dropdown-item.text-danger:hover i,
-.aside-profile-dropdown .dropdown-item.text-danger:focus i {
-  color: var(--status-danger-border) !important;
+.aside-profile-dropdown .dropdown-item.text-danger:focus-visible i {
+  color: var(--text-on-primary) !important;
 }
 
 .aside-notif-panel {

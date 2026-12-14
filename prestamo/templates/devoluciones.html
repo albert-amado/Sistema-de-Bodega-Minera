@@ -13,7 +13,7 @@
           <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
         </svg>
         {{ message }}
-        <button type="button" class="btn-close ms-auto devoluciones__style-2" data-bs-dismiss="alert"></button>
+        <button type="button" class="btn-close ms-auto devoluciones__style-2" data-bs-dismiss="alert" aria-label="Cerrar"></button>
       </div>
     {% else %}
       <div class="alert alert-dismissible fade show d-flex align-items-center gap-2 devoluciones__style-3" role="alert">
@@ -21,7 +21,7 @@
           <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
         </svg>
         {{ message }}
-        <button type="button" class="btn-close ms-auto devoluciones__style-4" data-bs-dismiss="alert"></button>
+        <button type="button" class="btn-close ms-auto devoluciones__style-4" data-bs-dismiss="alert" aria-label="Cerrar"></button>
       </div>
     {% endif %}
   {% endfor %}
@@ -57,7 +57,8 @@
     <input type="text" id="devoluciones-busqueda" data-no-validate autocomplete="off"
            class="sfb-search-input"
            style="display: block !important; width: 100% !important; box-sizing: border-box !important;"
-           placeholder="Buscar por préstamo, usuario u observaciones…">
+           placeholder="Buscar por préstamo, usuario u observaciones…"
+           aria-label="Buscar por préstamo, usuario u observaciones">
   </div>
 
   <div class="sfb-divider"></div>
@@ -74,7 +75,10 @@
 
   <div class="sfb-divider"></div>
 
-  <!-- Limpiar -->
+  <!-- Buscar y Limpiar -->
+  <button type="button" id="btn-buscar-devoluciones" class="sfb-btn-primary sbm-btn-search" style="flex: 0 0 auto;" title="Buscar devoluciones">
+    <i class="bi bi-search"></i> Buscar
+  </button>
   <button type="button" id="btn-limpiar-filtros-dev" class="sfb-btn-secondary" style="flex: 0 0 auto;" title="Limpiar filtros">
     <i class="bi bi-x-circle"></i> Limpiar
   </button>
@@ -389,7 +393,7 @@
           </svg>
           <h5 class="modal-title">Nueva Devolución</h5>
         </div>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
       </div>
 
       <div class="modal-body devoluciones__style-51">
@@ -426,7 +430,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title"><i class="bi bi-check-circle text-success me-2"></i>Aprobar Devolución <span id="acp-id"></span></h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
       </div>
       <form method="post" action="{% url 'devoluciones' %}" id="form-aceptar-devolucion">
         {% csrf_token %}
@@ -460,7 +464,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title"><i class="bi bi-x-circle text-danger me-2"></i>Rechazar Devolución <span id="rch-id"></span></h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
       </div>
       <form method="post" action="{% url 'devoluciones' %}" id="form-rechazar-devolucion">
         {% csrf_token %}

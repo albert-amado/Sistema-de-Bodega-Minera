@@ -43,21 +43,18 @@
 
 {% if messages %}
 {% for message in messages %}
-<div class="alert alert-dismissible fade show d-flex align-items-center gap-2 alert-custom" role="alert">
-  {% if message.tags == 'error' %}
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#c0392b" stroke-width="2.2">
-    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-    <line x1="12" y1="9" x2="12" y2="13" />
-    <line x1="12" y1="17" x2="12.01" y2="17" />
-  </svg>
+<div class="alert alert-dismissible fade show d-flex align-items-center gap-2 sbm-alert {% if 'error' in message.tags %}alert-danger sbm-alert-error{% elif 'warning' in message.tags %}alert-warning sbm-alert-warning{% elif 'info' in message.tags %}alert-info sbm-alert-info{% else %}alert-success sbm-alert-success{% endif %}" role="alert">
+  {% if 'error' in message.tags %}
+  <i class="bi bi-exclamation-triangle-fill fs-5 flex-shrink-0" aria-hidden="true"></i>
+  {% elif 'warning' in message.tags %}
+  <i class="bi bi-exclamation-circle-fill fs-5 flex-shrink-0" aria-hidden="true"></i>
+  {% elif 'info' in message.tags %}
+  <i class="bi bi-info-circle-fill fs-5 flex-shrink-0" aria-hidden="true"></i>
   {% else %}
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#27ae60" stroke-width="2.2">
-    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-    <polyline points="22 4 12 14.01 9 11.01" />
-  </svg>
+  <i class="bi bi-check-circle-fill fs-5 flex-shrink-0" aria-hidden="true"></i>
   {% endif %}
-  <span>{{ message }}</span>
-  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+  <span class="fw-semibold">{{ message }}</span>
+  <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Cerrar"></button>
 </div>
 {% endfor %}
 {% endif %}
@@ -113,15 +110,15 @@
   </div>
 </div>
 
-<!-- Filter Bar (Una sola línea moderna y cohesiva) -->
-<div class="sfb-wrap mb-4">
+<!-- Filter Bar (Ordenada, responsive y legible en modo claro y oscuro) -->
+<div class="sfb-wrap sfb-wrap-multi mb-4">
 
-  <!-- Búsqueda en tiempo real (Largo a todo el ancho disponible) -->
-  <div class="sfb-search-group" style="display: block !important; flex: 1 1 auto !important; width: 100% !important; min-width: 0 !important; position: relative !important;">
+  <!-- Búsqueda en tiempo real -->
+  <div class="sfb-search-group">
     <i class="bi bi-search sfb-search-icon"></i>
     <input type="text" id="inventario-busqueda" class="sfb-search-input"
-           style="display: block !important; width: 100% !important; box-sizing: border-box !important;"
-           placeholder="Buscar por SKU o nombre de herramienta…"
+           placeholder="Buscar por SKU, nombre o ubicación…"
+           aria-label="Buscar por SKU, nombre o ubicación"
            value="{{ request.GET.busqueda|default:'' }}"
            autocomplete="off">
   </div>
@@ -129,24 +126,47 @@
   <div class="sfb-divider"></div>
 
   <!-- Selector de categoría -->
-  <select id="inventario-categoria" class="sfb-select" style="flex: 0 0 auto; width: auto; min-width: 220px;" aria-label="Filtrar por categoría">
-    <option value="">— Todas las Categorías —</option>
-    {% for cat in categorias %}
-    <option value="{{ cat.pk }}" {% if request.GET.categoria == cat.pk|slugify %}selected{% endif %}>{{ cat.nombre }}</option>
+  <div class="sfb-filter-group">
+    <select id="inventario-categoria" class="sfb-select" aria-label="Filtrar por categoría">
+      <option value="">— Todas las Categorías —</option>
+      {% for cat in categorias %}
+      <option value="{{ cat.pk }}" {% if request.GET.categoria == cat.pk|slugify %}selected{% endif %}>{{ cat.nombre_categoria }}</option>
+      {% endfor %}
+    </select>
+    <!-- Botón nueva categoría -->
+    <button type="button" class="sfb-btn-add"
+            data-bs-toggle="modal" data-bs-target="#modalNuevaCategoria"
+            title="Nueva categoría" aria-label="Crear nueva categoría">
+      <i class="bi bi-plus-lg"></i>
+    </button>
+  </div>
+
+  <!-- Selector de almacén -->
+  <select id="inventario-almacen" class="sfb-select" aria-label="Filtrar por almacén">
+    <option value="">— Todos los Almacenes —</option>
+    {% for alm in almacenes %}
+    <option value="{{ alm.pk }}" {% if request.GET.almacen == alm.pk|slugify %}selected{% endif %}>{{ alm.nombre }}</option>
     {% endfor %}
   </select>
 
-  <!-- Botón nueva categoría -->
-  <button type="button" class="sfb-btn-add"
-          data-bs-toggle="modal" data-bs-target="#modalNuevaCategoria"
-          title="Nueva categoría">
-    <i class="bi bi-plus-lg"></i>
-  </button>
+  <!-- Selector de estante -->
+  <select id="inventario-estante" class="sfb-select" aria-label="Filtrar por estante">
+    <option value="">— Todos los Estantes —</option>
+    {% for est in estantes %}
+    <option value="{{ est.pk }}" data-almacen-id="{{ est.codigo_almacen_id }}" {% if request.GET.estante == est.pk|slugify %}selected{% endif %}>
+      {{ est.codigo }} · {{ est.codigo_almacen.nombre }}
+    </option>
+    {% endfor %}
+    <option value="__sin_estante__">Sin estante asignado</option>
+  </select>
 
   <div class="sfb-divider"></div>
 
-  <!-- Limpiar -->
-  <button type="button" id="btn-limpiar-filtros" class="sfb-btn-secondary" style="flex: 0 0 auto;" title="Limpiar filtros">
+  <!-- Buscar y Limpiar -->
+  <button type="button" id="btn-buscar-inventario" class="sfb-btn-primary sbm-btn-search" title="Buscar herramientas">
+    <i class="bi bi-search"></i> Buscar
+  </button>
+  <button type="button" id="btn-limpiar-filtros" class="sfb-btn-secondary" title="Limpiar filtros">
     <i class="bi bi-x-circle"></i> Limpiar
   </button>
 
@@ -225,7 +245,9 @@
           </td>
 
           <!-- Ubicación -->
-          <td>
+          <td class="col-ubicacion"
+              data-almacen-id="{{ producto.estante.codigo_almacen_id|default:'' }}"
+              data-estante-id="{{ producto.estante_id|default:'' }}">
             {% if producto.estante %}
             <button type="button" class="btn btn-sm btn-light border rounded-pill px-2 py-1 d-inline-flex align-items-center gap-1 shadow-xs btn-ver-ubicacion" 
                     data-bs-toggle="tooltip" data-bs-placement="top" title="Ver ubicación en almacén" 
@@ -363,7 +385,7 @@
     <div class="modal-content">
       <div class="modal-header bg-dark text-white">
         <h5 class="modal-title d-flex align-items-center gap-2"><i class="bi bi-geo-alt"></i> Ubicación de la herramienta</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
       </div>
       <div class="modal-body modal-body-padded">
         <div class="detalle-row">
