@@ -2,15 +2,37 @@ services:
   web:
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: dockerfile
     ports:
       - "${PORT:-8000}:8000"
     environment:
       DEBUG: "${DEBUG:-false}"
       SECRET_KEY: "${SECRET_KEY:?Set SECRET_KEY in your environment or .env file}"
-      ALLOWED_HOSTS: "${ALLOWED_HOSTS:-localhost,127.0.0.1}"
-      SQLITE_PATH: /data/db.sqlite3
-      MEDIA_ROOT: /data/media
+      ALLOWED_HOSTS: "${ALLOWED_HOSTS:-localhost,127.0.0.1,0.0.0.0,.onrender.com}"
+      TZ: "${TIME_ZONE:-America/Bogota}"
+      SQLITE_PATH: "${SQLITE_PATH:-/data/db.sqlite3}"
+      MEDIA_ROOT: "${MEDIA_ROOT:-/data/media}"
+      EMAIL_HOST_USER: "${EMAIL_HOST_USER:-desarrollo@local.com}"
+      EMAIL_HOST_PASSWORD: "${EMAIL_HOST_PASSWORD:-}"
+      DEFAULT_FROM_EMAIL: "${DEFAULT_FROM_EMAIL:-desarrollo@local.com}"
+      ALLOW_MANUAL_REGISTRATION: "${ALLOW_MANUAL_REGISTRATION:-False}"
+      SOFIAPLUS_FALLBACK_POLICY: "${SOFIAPLUS_FALLBACK_POLICY:-ALLOW_PENDING}"
+      SOFIAPLUS_API_URL: "${SOFIAPLUS_API_URL:-}"
+      SOFIAPLUS_AUTH_TYPE: "${SOFIAPLUS_AUTH_TYPE:-api_key}"
+      SOFIAPLUS_API_KEY: "${SOFIAPLUS_API_KEY:-}"
+      SOFIAPLUS_API_TOKEN: "${SOFIAPLUS_API_TOKEN:-}"
+      SOFIAPLUS_CLIENT_ID: "${SOFIAPLUS_CLIENT_ID:-}"
+      SOFIAPLUS_CLIENT_SECRET: "${SOFIAPLUS_CLIENT_SECRET:-}"
+      SOFIAPLUS_TOKEN_URL: "${SOFIAPLUS_TOKEN_URL:-}"
+      SOFIAPLUS_TIMEOUT: "${SOFIAPLUS_TIMEOUT:-5.0}"
+      SOFIAPLUS_MAX_RETRIES: "${SOFIAPLUS_MAX_RETRIES:-2}"
+      SOFIAPLUS_BACKOFF_FACTOR: "${SOFIAPLUS_BACKOFF_FACTOR:-0.5}"
+      SOFIAPLUS_CACHE_TTL: "${SOFIAPLUS_CACHE_TTL:-300}"
+      SOFIAPLUS_DEV_FALLBACK: "${SOFIAPLUS_DEV_FALLBACK:-True}"
+      GEMINI_API_KEY: "${GEMINI_API_KEY:-}"
+      GEMINI_MODEL: "${GEMINI_MODEL:-gemini-flash-lite-latest}"
+      CHATBOT_RATE_LIMIT_RPM: "${CHATBOT_RATE_LIMIT_RPM:-20}"
+      CHATBOT_ENABLE_LOGGING: "${CHATBOT_ENABLE_LOGGING:-True}"
     volumes:
       - app_data:/data
     restart: unless-stopped
