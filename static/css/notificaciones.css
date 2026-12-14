@@ -214,10 +214,10 @@ aside#aside-sidebar .btn-profile-pill.show .profile-pill-caret {
   color: var(--text-on-primary) !important;
 }
 
-/* ── Profile Dropdown Menu (Glassmorphism con Tokens de var.css) ── */
+/* ── Profile Dropdown Menu (Glassmorphism con opacidad equilibrada y alto contraste) ── */
 aside#aside-sidebar .aside-profile-dropdown,
 .aside-profile-dropdown {
-  background: color-mix(in srgb, var(--bg-sidebar) 86%, transparent) !important;
+  background: color-mix(in srgb, var(--bg-sidebar) 88%, rgba(10, 20, 15, 0.35)) !important;
   backdrop-filter: blur(18px) saturate(165%) !important;
   -webkit-backdrop-filter: blur(18px) saturate(165%) !important;
   border: 1px solid rgba(255, 255, 255, 0.28) !important;

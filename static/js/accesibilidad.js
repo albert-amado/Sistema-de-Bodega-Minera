@@ -17,6 +17,7 @@
 
     var fab = document.getElementById("a11y-fab");
     var dock = document.getElementById("a11y-dock");
+    if (!fab || !dock) return;
     var closeBtn = document.getElementById("a11y-close");
     var resetBtn = document.getElementById("a11y-reset");
     var fontInput = document.getElementById("a11y-fontsize");
@@ -61,7 +62,7 @@
 
     function applyFontSize() {
         var scale = state.fontSize / 100;
-        root.style.fontSize = state.fontSize + "%";
+        root.style.fontSize = state.fontSize === 100 ? "" : state.fontSize + "%";
         root.style.setProperty("--a11y-font-scale", scale.toFixed(2));
         root.classList.toggle("a11y-font-scaled", state.fontSize !== 100);
     }
@@ -123,26 +124,56 @@
     function openDock() {
         dock.hidden = false;
         fab.setAttribute("aria-expanded", "true");
+        var firstControl = dock.querySelector(".a11y-item, button, input");
+        if (firstControl && typeof firstControl.focus === "function") {
+            try {
+                firstControl.focus({ preventScroll: true });
+            } catch (e) {
+                firstControl.focus();
+            }
+        }
     }
 
-    function closeDock() {
+    function closeDock(returnFocus) {
         dock.hidden = true;
         fab.setAttribute("aria-expanded", "false");
+        if (returnFocus && typeof fab.focus === "function") {
+            try {
+                fab.focus({ preventScroll: true });
+            } catch (e) {
+                fab.focus();
+            }
+        }
     }
 
     fab.addEventListener("click", function() {
-        dock.hidden ? openDock() : closeDock();
+        dock.hidden ? openDock() : closeDock(false);
     });
-    closeBtn.addEventListener("click", closeDock);
+    if (closeBtn) {
+        closeBtn.addEventListener("click", function() {
+            closeDock(true);
+        });
+    }
 
     document.addEventListener("keydown", function(e) {
-        if (e.key === "Escape" && !dock.hidden) closeDock();
+        if (e.key === "Escape" && !dock.hidden) closeDock(true);
     });
     document.addEventListener("click", function(e) {
         if (!dock.hidden && !dock.contains(e.target) && e.target !== fab && !fab.contains(e.target)) {
-            closeDock();
+            closeDock(false);
         }
     });
+
+    window.addEventListener("storage", function(e) {
+        if (e.key === STORAGE_KEY) {
+            state = Object.assign({}, defaults, loadPrefs());
+            applyAll();
+        }
+    });
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", applyFilters);
+    }
 
     // ---- estado inicial (persistente entre páginas) ----
     applyAll();

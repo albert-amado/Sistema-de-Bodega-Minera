@@ -70,7 +70,7 @@
     </div>
     <div>
       <h1 class="h4 fw-bold mb-0">Configuración del Sistema</h1>
-      <p class="small text-secondary mb-0">Gestión de entorno de base de datos (Local vs Nube) y copias de seguridad en Excel</p>
+      <p class="small text-secondary mb-0">Gestión de entorno de base de datos (Local vs Nube) y copias de seguridad SQL cifradas</p>
     </div>
   </div>
 
@@ -85,7 +85,7 @@
     {% endfor %}
   {% endif %}
 
-  <!-- GESTIÓN UNIFICADA: BASE DE DATOS Y COPIAS DE SEGURIDAD EN EXCEL -->
+  <!-- GESTIÓN UNIFICADA: BASE DE DATOS Y COPIAS DE SEGURIDAD SQL (SQLite / Neon PostgreSQL) -->
   <div class="card rounded-4 shadow-sm mb-4">
     <div class="card-body p-4">
 
@@ -93,9 +93,9 @@
         <div class="d-flex align-items-center gap-2">
           <i class="bi bi-database-gear fs-4 text-success"></i>
           <div>
-            <h2 class="h6 fw-bold mb-0">Base de Datos y Copias de Seguridad (.xlsx)</h2>
+            <h2 class="h6 fw-bold mb-0">Base de Datos y Copias de Seguridad SQL (.sql.enc / .sql)</h2>
             <p class="small text-secondary mb-0">
-              Cambia de entorno con respaldo automático en Excel, exporta la base actual o restaura registros faltantes desde <code>backups/</code>.
+              Cambia de entorno con respaldo SQL cifrado automático, descarga copias compatibles con SQLite y Neon PostgreSQL o restaura el sistema a un respaldo exacto.
             </p>
           </div>
         </div>
@@ -103,9 +103,13 @@
           <span class="badge bg-opacity-10 text-success border border-success px-3 py-2 rounded-pill small fw-bold">
             Entorno Activo: {{ config.almacenamiento|upper }}
           </span>
-          <a href="{% url 'configuracion:exportar_excel' %}" class="btn btn-success fw-bold px-3 d-inline-flex align-items-center gap-2">
-            <i class="bi bi-download"></i>
-            Generar y Descargar Copia en Excel (.xlsx)
+          <a href="{% url 'configuracion:exportar_sql' %}?cifrar=1" class="btn btn-success fw-bold px-3 d-inline-flex align-items-center gap-2">
+            <i class="bi bi-shield-lock-fill"></i>
+            Descargar Copia SQL Cifrada (.sql.enc)
+          </a>
+          <a href="{% url 'configuracion:exportar_sql' %}?cifrar=0" class="btn btn-outline-success fw-bold px-3 d-inline-flex align-items-center gap-2">
+            <i class="bi bi-filetype-sql"></i>
+            SQL Plano (.sql)
           </a>
         </div>
       </div>
@@ -166,7 +170,7 @@
         <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
           <span class="small text-secondary">
             <i class="bi bi-shield-check text-success me-1"></i>
-            Al cambiar de entorno se guarda automáticamente una copia preventiva en <code>backups/</code> para restaurar datos faltantes cuando lo necesites.
+            Al cambiar de entorno se guarda automáticamente una copia SQL cifrada preventiva en <code>backups/</code>.
           </span>
           <button type="submit" class="btn fw-bold px-4 btn-save">
             <i class="bi bi-floppy-fill me-2"></i>Guardar y Sincronizar Entorno
@@ -176,28 +180,28 @@
 
       <hr class="my-4">
 
-      <!-- 2. Importar respaldo e historial centralizado de backups/ -->
+      <!-- 2. Restaurar respaldo SQL e historial centralizado de backups/ -->
       <div class="row g-4">
-        <!-- Subir archivo Excel para restaurar la copia exacta -->
+        <!-- Subir archivo de copia de seguridad para restaurar el estado exacto -->
         <div class="col-12 col-lg-6">
           <div class="p-3 h-100 backup-dropzone d-flex flex-column justify-content-between">
             <div>
               <div class="d-flex align-items-center gap-2 mb-2">
                 <i class="bi bi-cloud-arrow-up-fill fs-5 text-success"></i>
-                <h3 class="h6 fw-bold mb-0">Restaurar Copia de Seguridad desde Excel</h3>
+                <h3 class="h6 fw-bold mb-0">Restaurar Copia de Seguridad SQL</h3>
               </div>
               <p class="small text-secondary mb-3">
-                Selecciona un archivo <code>.xlsx</code> de respaldo. El sistema <strong>restaurará la base de datos al estado exacto</strong> de la copia seleccionada (los registros creados posteriormente no se mantendrán).
+                Selecciona un archivo <code>.sql.enc</code> (cifrado) o <code>.sql</code> compatible con SQLite y Neon PostgreSQL. El sistema <strong>restaurará la base de datos al estado exacto</strong> de la copia seleccionada.
               </p>
             </div>
 
             <form method="POST" action="{% url 'configuracion' %}" enctype="multipart/form-data"
-                  onsubmit="return confirm('¿Deseas restaurar esta copia de seguridad? La base de datos volverá al estado exacto del archivo seleccionado.');">
+                  onsubmit="return confirm('¿Deseas restaurar esta copia de seguridad? La base de datos volverá al estado exacto del archivo seleccionado y no conservará cambios posteriores.');">
               {% csrf_token %}
-              <input type="hidden" name="accion" value="importar_backup_excel">
+              <input type="hidden" name="accion" value="importar_backup_sql">
               <div class="mb-3">
-                <label for="archivo_excel" class="form-label small fw-semibold">Archivo Excel (.xlsx)</label>
-                <input class="form-control form-control-sm" type="file" id="archivo_excel" name="archivo_excel" accept=".xlsx" required>
+                <label for="archivo_backup" class="form-label small fw-semibold">Archivo de respaldo (.sql.enc, .sql)</label>
+                <input class="form-control form-control-sm" type="file" id="archivo_backup" name="archivo_backup" accept=".sql,.enc,.sql.enc,.xlsx" required>
               </div>
               <button type="submit" class="btn btn-primary fw-bold w-100 d-inline-flex align-items-center justify-content-center gap-2">
                 <i class="bi bi-arrow-counterclockwise"></i>
@@ -207,21 +211,21 @@
           </div>
         </div>
 
-        <!-- Historial de copias en Excel guardadas en el servidor (carpeta backups/) -->
+        <!-- Historial de copias guardadas en el servidor (carpeta backups/) -->
         <div class="col-12 col-lg-6">
           <div class="border rounded-3 p-3 h-100 bg-light">
             <div class="d-flex align-items-center justify-content-between mb-2">
               <div class="d-flex align-items-center gap-2">
                 <i class="bi bi-clock-history fs-5 text-primary"></i>
-                <h3 class="h6 fw-bold mb-0">Copias en Excel Guardadas en el Sistema</h3>
+                <h3 class="h6 fw-bold mb-0">Copias Guardadas en el Sistema</h3>
               </div>
-              <span class="badge bg-secondary rounded-pill">{{ backups_excel|length }}</span>
+              <span class="badge bg-secondary rounded-pill">{{ backups_sistema|length }}</span>
             </div>
             <p class="small text-secondary mb-3">
-              Incluye las exportaciones manuales y los respaldos automáticos generados al cambiar de base de datos en <code>backups/</code>:
+              Incluye las exportaciones manuales y los respaldos SQL cifrados automáticos en <code>backups/</code>:
             </p>
 
-            {% if backups_excel %}
+            {% if backups_sistema %}
             <div class="table-responsive" style="max-height: 210px; overflow-y: auto;">
               <table class="table table-sm align-middle mb-0">
                 <thead>
@@ -232,18 +236,25 @@
                   </tr>
                 </thead>
                 <tbody>
-                  {% for b in backups_excel %}
+                  {% for b in backups_sistema %}
                   <tr>
-                    <td class="small fw-semibold text-truncate" style="max-width: 190px;" title="{{ b.nombre }}">
-                      <i class="bi bi-file-earmark-excel text-success me-1"></i>{{ b.nombre }}
-                      <div class="text-muted" style="font-size: 0.7rem;">{{ b.tamano_kb }} KB</div>
+                    <td class="small fw-semibold text-truncate" style="max-width: 210px;" title="{{ b.nombre }}">
+                      {% if b.cifrado %}
+                        <i class="bi bi-shield-lock-fill text-success me-1"></i>
+                      {% else %}
+                        <i class="bi bi-filetype-sql text-primary me-1"></i>
+                      {% endif %}
+                      {{ b.nombre }}
+                      <div class="text-muted" style="font-size: 0.7rem;">
+                        <span class="badge bg-secondary-subtle text-secondary border me-1">{{ b.tipo }}</span>{{ b.tamano_kb }} KB
+                      </div>
                     </td>
                     <td class="small text-secondary">{{ b.fecha }}</td>
                     <td class="text-end">
                       <div class="d-inline-flex gap-1">
                         <a href="{% url 'configuracion:descargar_backup_guardado' b.nombre %}"
                            class="btn btn-outline-success btn-sm py-0 px-2"
-                           title="Descargar este Excel">
+                           title="Descargar copia">
                           <i class="bi bi-download"></i>
                         </a>
                         <form method="POST" action="{% url 'configuracion' %}" class="d-inline"
@@ -267,7 +278,7 @@
             {% else %}
             <div class="text-center py-4 text-muted small">
               <i class="bi bi-inbox fs-4 d-block mb-1"></i>
-              Aún no hay copias de seguridad <code>.xlsx</code> guardadas en <code>backups/</code>.
+              Aún no hay copias de seguridad guardadas en <code>backups/</code>.
             </div>
             {% endif %}
           </div>

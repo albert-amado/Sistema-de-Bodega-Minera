@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block footer %}{% endblock %}
 {% load static %}
 
 {% block title %}Verificar Usuarios desde Excel – Sistema de Bodega Minera{% endblock %}
@@ -183,6 +184,7 @@
             <form method="POST" action="{% url 'verificar_aprendiz' %}" enctype="multipart/form-data" data-no-validate>
               {% csrf_token %}
               <div class="mb-2">
+                <label for="archivoExcelVerificacion" class="form-label small fw-semibold">Archivo Excel (.xlsx)</label>
                 <input
                   type="file"
                   name="archivo_excel"

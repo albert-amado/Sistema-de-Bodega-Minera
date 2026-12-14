@@ -292,9 +292,9 @@ body {
   font-size: calc(0.9375rem * var(--acc-font-scale, 1));
 }
 
-/* ── FOOTER oculto ── */
-footer {
-  display: none;
+/* ── FOOTER institucional visible ── */
+footer.sbm-footer {
+  display: block !important;
 }
 
 /* ════════════════════════════════════
@@ -8013,9 +8013,45 @@ body h6 {
 
 header,
 .navbar,
-footer {
-  background: var(--color-secondary) !important;
-  background-color: var(--color-secondary) !important;
+footer.sbm-footer {
+  display: block !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  background: #0B0D10 !important;
+  background-color: #0B0D10 !important;
+  color: #FFFFFF !important;
+}
+
+main#main-content {
+  padding: 0 !important;
+}
+
+main#main-content > footer.sbm-footer {
+  max-width: none !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+footer.sbm-footer p,
+footer.sbm-footer .sbm-footer-sub,
+footer.sbm-footer .sbm-footer-title,
+footer.sbm-footer .sbm-footer-heading,
+footer.sbm-footer .sbm-footer-bottom,
+footer.sbm-footer span,
+footer.sbm-footer a,
+footer.sbm-footer button {
+  color: #FFFFFF !important;
+}
+
+footer.sbm-footer .sbm-footer-sub {
+  color: #E5E7EB !important;
+}
+
+footer.sbm-footer a:hover,
+footer.sbm-footer button:hover {
+  color: #4ADE80 !important;
 }
 
 aside,

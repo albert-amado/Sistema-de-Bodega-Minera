@@ -221,22 +221,29 @@ def _clear_rate_limit(scope: str, identifier: str) -> None:
     cache.delete(_rate_limit_key(scope, identifier))
 
 
-def _smtp_disponible() -> bool:
+def _estado_smtp() -> tuple[bool, str]:
+    """Retorna (disponible, motivo): 'ok', 'unconfigured' o 'offline'."""
     backend = getattr(settings, 'EMAIL_BACKEND', '')
     if 'smtp' not in backend.lower():
-        # Backends de prueba / consola / archivo funcionan sin conexión externa
-        return True
-    if not getattr(settings, 'EMAIL_HOST_PASSWORD', ''):
-        return False
+        return True, 'ok'
+    user = getattr(settings, 'EMAIL_HOST_USER', '')
+    password = getattr(settings, 'EMAIL_HOST_PASSWORD', '')
+    if not user or user == 'desarrollo@local.com' or not password:
+        return False, 'unconfigured'
     host = getattr(settings, 'EMAIL_HOST', '')
     port = int(getattr(settings, 'EMAIL_PORT', 587) or 587)
     if not host:
-        return False
+        return False, 'unconfigured'
     try:
         with socket.create_connection((host, port), timeout=3):
-            return True
+            return True, 'ok'
     except OSError:
-        return False
+        return False, 'offline'
+
+
+def _smtp_disponible() -> bool:
+    disponible, _ = _estado_smtp()
+    return disponible
 
 
 def _validar_password_robusta(password: str, usuario: Usuario | None = None) -> list[str]:
@@ -340,11 +347,16 @@ def olvido_contrasena_view(request):
 
         mensaje_neutro = 'Si el correo está registrado, recibirás un enlace de recuperación válido por 15 minutos.'
 
-        if not _smtp_disponible():
+        smtp_ok, smtp_motivo = _estado_smtp()
+        if not smtp_ok:
+            aviso = (
+                'El envío por correo no está configurado en este entorno. '
+                if smtp_motivo == 'unconfigured'
+                else 'No se detectó conexión con el servidor de correo (modo sin internet). '
+            )
             messages.warning(
                 request,
-                'No se detectó conexión con el servidor de correo (modo sin internet). '
-                'Completa la verificación local segura ingresando tu correo y número de documento.',
+                aviso + 'Completa la verificación local segura ingresando tu correo y número de documento.',
             )
             return render(request, 'olvido_contrasena.html', {
                 'modo_offline': True,
@@ -371,7 +383,12 @@ def olvido_contrasena_view(request):
                 'nombre': usuario.nombre_completo,
                 'link': link,
             })
-            text_content = strip_tags(html_content)
+            text_content = (
+                f"Hola {usuario.nombre_completo},\n\n"
+                "Recibimos una solicitud para restablecer tu contraseña en el Sistema de Gestión de Bodega Minera.\n"
+                f"Usa el siguiente enlace (válido por 15 minutos):\n{link}\n\n"
+                "Si no solicitaste este cambio, puedes ignorar este correo."
+            )
 
             correo = EmailMultiAlternatives(
                 subject='Recuperación de contraseña – SENA Centro Minero',
@@ -1128,4 +1145,4 @@ def verificar_documento_registro_api(request):
             'success': False,
             'error': 'No se pudo consultar el archivo Excel de verificación en este momento.',
         }, status=500)
-
+

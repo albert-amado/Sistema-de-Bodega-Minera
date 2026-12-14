@@ -1,0 +1,95 @@
+{% load static %}
+<footer class="sbm-footer" role="contentinfo">
+  <div class="sbm-footer-inner">
+    <div class="sbm-footer-row">
+      <!-- Identidad institucional -->
+      <div class="sbm-footer-brand">
+        <img src="{% static 'img/Logo-del-sena-Verde-150x150-removebg-preview.png' %}" alt="Logo SENA" width="28" height="28" />
+        <div class="sbm-footer-identity">
+          <span class="sbm-footer-title">Sistema de Bodega Minera · SENA</span>
+          <span class="sbm-footer-sep">·</span>
+          <span class="sbm-footer-sub">Servicio Nacional de Aprendizaje · Centro Minero · ADSO</span>
+        </div>
+      </div>
+
+      <!-- Enlaces horizontales -->
+      <nav class="sbm-footer-nav" aria-label="Enlaces legales y soporte">
+        <a href="tel:3142607335" class="sbm-footer-phone"><i class="bi bi-telephone-fill me-1"></i>3142607335</a>
+        <span class="sbm-footer-sep">|</span>
+        <button type="button" data-bs-toggle="modal" data-bs-target="#modalTerminosCondiciones">Términos y condiciones</button>
+        <span class="sbm-footer-sep">|</span>
+        <button type="button" data-bs-toggle="modal" data-bs-target="#modalPrivacidadUso">Privacidad y uso</button>
+        <span class="sbm-footer-sep">|</span>
+        <button type="button" data-bs-toggle="modal" data-bs-target="#modalAyudaSistema">Ayuda</button>
+      </nav>
+    </div>
+
+    <div class="sbm-footer-bottom">
+      <span>&copy; 2026 Sistema de Bodega Minera · SENA. Todos los derechos de autor reservados.</span>
+      <span>Regional Boyacá · Tel. 3142607335</span>
+    </div>
+  </div>
+</footer>
+
+<!-- Modales informativos del Footer -->
+<div class="modal fade" id="modalTerminosCondiciones" tabindex="-1" aria-labelledby="modalTerminosLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow rounded-4">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="modalTerminosLabel"><i class="bi bi-file-earmark-text me-2 text-success"></i>Términos y condiciones</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body small">
+        <p>El <strong>Sistema de Bodega Minera</strong> es una plataforma institucional del <strong>SENA Centro Minero (Regional Boyacá – ADSO, 2026)</strong> destinada exclusivamente al control de herramientas, almacenes, estantes, préstamos y devoluciones.</p>
+        <ul class="mb-0">
+          <li class="mb-2">Cada usuario es responsable de la custodia y devolución oportuna de las herramientas asignadas bajo su documento de identidad.</li>
+          <li class="mb-2">Las credenciales de acceso son personales e intransferibles.</li>
+          <li>El uso indebido de la plataforma o la alteración no autorizada de registros podrá ser reportada a la coordinación académica y administrativa.</li>
+        </ul>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-success btn-sm px-3" data-bs-dismiss="modal">Entendido</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="modalPrivacidadUso" tabindex="-1" aria-labelledby="modalPrivacidadLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow rounded-4">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="modalPrivacidadLabel"><i class="bi bi-shield-lock me-2 text-success"></i>Privacidad y uso de datos</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body small">
+        <p>Los datos personales registrados (nombre, documento, correo, teléfono, ficha y programa de formación) se utilizan únicamente para la trazabilidad de préstamos, devoluciones y control interno del almacén del <strong>SENA Centro Minero</strong>.</p>
+        <p class="mb-0">Las contraseñas se almacenan cifradas mediante el sistema criptográfico de Django y los enlaces de recuperación son de un solo uso y con expiración corta.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-success btn-sm px-3" data-bs-dismiss="modal">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="modalAyudaSistema" tabindex="-1" aria-labelledby="modalAyudaLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow rounded-4">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="modalAyudaLabel"><i class="bi bi-question-circle me-2 text-success"></i>Ayuda y soporte</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body small">
+        <p>Si necesitas asistencia con el sistema:</p>
+        <ul class="mb-0">
+          <li class="mb-2"><strong>Acceso y contraseñas:</strong> utiliza la opción <em>¿Olvidaste tu contraseña?</em> desde el inicio de sesión (disponible con y sin conexión a internet).</li>
+          <li class="mb-2"><strong>Préstamos y devoluciones:</strong> consulta el estado de tus solicitudes en el menú lateral o acude al almacenista de turno en el Centro Minero.</li>
+          <li><strong>Accesibilidad:</strong> usa el botón flotante de accesibilidad para activar modo oscuro, ajustar tamaño de texto o interlineado.</li>
+        </ul>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-success btn-sm px-3" data-bs-dismiss="modal">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>

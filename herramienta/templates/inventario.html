@@ -118,6 +118,7 @@
     <i class="bi bi-search sfb-search-icon"></i>
     <input type="text" id="inventario-busqueda" class="sfb-search-input"
            placeholder="Buscar por SKU, nombre o ubicación…"
+           aria-label="Buscar por SKU, nombre o ubicación"
            value="{{ request.GET.busqueda|default:'' }}"
            autocomplete="off">
   </div>
@@ -161,7 +162,10 @@
 
   <div class="sfb-divider"></div>
 
-  <!-- Limpiar -->
+  <!-- Buscar y Limpiar -->
+  <button type="button" id="btn-buscar-inventario" class="sfb-btn-primary sbm-btn-search" title="Buscar herramientas">
+    <i class="bi bi-search"></i> Buscar
+  </button>
   <button type="button" id="btn-limpiar-filtros" class="sfb-btn-secondary" title="Limpiar filtros">
     <i class="bi bi-x-circle"></i> Limpiar
   </button>
@@ -381,7 +385,7 @@
     <div class="modal-content">
       <div class="modal-header bg-dark text-white">
         <h5 class="modal-title d-flex align-items-center gap-2"><i class="bi bi-geo-alt"></i> Ubicación de la herramienta</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
       </div>
       <div class="modal-body modal-body-padded">
         <div class="detalle-row">

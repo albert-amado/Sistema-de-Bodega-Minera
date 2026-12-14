@@ -66,10 +66,6 @@ $(document).ready(function () {
       pageLength: 10
     });
 
-    $('#almacenes-busqueda').on('input', function () {
-      if (almTable) almTable.search($(this).val()).page('first').draw();
-    });
-
     $('#almacenes-filtro-ubicacion, #almacenes-filtro-estantes').on('change', function () {
       if (almTable) almTable.page('first').draw();
     });
@@ -77,9 +73,18 @@ $(document).ready(function () {
     $('#btn-limpiar-almacenes').on('click', function (e) {
       e.preventDefault();
       $('#almacenes-busqueda').val('');
+      $('#almacenes-busqueda').closest('.sfb-search-group').find('.sbm-search-clear').addClass('d-none');
       $('#almacenes-filtro-ubicacion').val('');
       $('#almacenes-filtro-estantes').val('');
-      if (almTable) almTable.search('').page('first').draw();
+      if (almTable) {
+        var almSettings = almTable.settings()[0];
+        if (almSettings) {
+          almSettings._sbmSearchQuery = '';
+          almSettings._sbmSearchTokens = [];
+          almSettings._sbmSearchRaw = '';
+        }
+        almTable.search('').page('first').draw();
+      }
     });
   }
 
@@ -94,10 +99,6 @@ $(document).ready(function () {
       pageLength: 10
     });
 
-    $('#estantes-busqueda').on('input', function () {
-      if (estTable) estTable.search($(this).val()).page('first').draw();
-    });
-
     $('#estantes-filtro-almacen, #estantes-filtro-ocupacion').on('change', function () {
       if (estTable) estTable.page('first').draw();
     });
@@ -105,9 +106,18 @@ $(document).ready(function () {
     $('#btn-limpiar-estantes').on('click', function (e) {
       e.preventDefault();
       $('#estantes-busqueda').val('');
+      $('#estantes-busqueda').closest('.sfb-search-group').find('.sbm-search-clear').addClass('d-none');
       $('#estantes-filtro-almacen').val('');
       $('#estantes-filtro-ocupacion').val('');
-      if (estTable) estTable.search('').page('first').draw();
+      if (estTable) {
+        var estSettings = estTable.settings()[0];
+        if (estSettings) {
+          estSettings._sbmSearchQuery = '';
+          estSettings._sbmSearchTokens = [];
+          estSettings._sbmSearchRaw = '';
+        }
+        estTable.search('').page('first').draw();
+      }
     });
   }
 

@@ -106,9 +106,27 @@ class ConfigurationManager:
         return "\n".join(lines) + "\n"
 
     def sync_env_file(self) -> None:
-        """Actualiza el archivo .env raíz del proyecto."""
+        """Actualiza las claves gestionadas en el archivo .env preservando credenciales externas (correo, API keys)."""
         try:
+            managed_keys = {
+                "DB_TARGET", "DB_DRIVER", "DB_HOST", "DB_PORT", "DB_NAME",
+                "DB_USER", "DB_PASSWORD", "DB_SSLMODE", "DEBUG", "LOG_LEVEL",
+                "TIME_ZONE", "LANGUAGE_CODE", "STORAGE_DRIVER",
+            }
+            extra_lines: list[str] = []
+            if os.path.exists(self.env_path):
+                with open(self.env_path, "r", encoding="utf-8") as f:
+                    for line in f:
+                        stripped = line.strip()
+                        if not stripped or stripped.startswith("#") or "=" not in stripped:
+                            continue
+                        key = stripped.split("=", 1)[0].strip()
+                        if key not in managed_keys:
+                            extra_lines.append(line.rstrip("\r\n"))
+
             content = self.generate_env_backup()
+            if extra_lines:
+                content = content + "\n" + "\n".join(extra_lines) + "\n"
             with open(self.env_path, "w", encoding="utf-8") as f:
                 f.write(content)
         except Exception:

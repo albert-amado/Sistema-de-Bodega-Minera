@@ -334,3 +334,89 @@ class UsuarioSecurityAndRBACUnitTests(UsuarioBaseTestCase):
         content = response.content.decode("utf-8")
         self.assertIn("Número de Documento", content)
         self.assertIn(self.usuario.documento, content)
+
+
+# ==============================================================================
+# 5. ENVÍO DE CORREO Y RECUPERACIÓN DE CONTRASEÑA (ONLINE Y FALLBACK LOCAL)
+# ==============================================================================
+class UsuarioEmailYRecuperacionTests(UsuarioBaseTestCase):
+    """Pruebas de envío de correo y recuperación de contraseña con y sin conexión/SMTP."""
+
+    def setUp(self):
+        super().setUp()
+        from django.core.cache import cache
+        cache.clear()
+
+    def test_envio_correo_recuperacion_online_locmem(self):
+        """Verifica envío real del correo de recuperación en backend locmem sin enumeración."""
+        from django.core import mail
+        from django.test import override_settings
+
+        with override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend"):
+            resp_ok = self.client.post(
+                reverse("olvido_contrasena"),
+                {"accion": "solicitar_correo", "email": self.usuario.correo_personal},
+            )
+            resp_inexistente = self.client.post(
+                reverse("olvido_contrasena"),
+                {"accion": "solicitar_correo", "email": "noexiste@sena.edu.co"},
+            )
+
+            self.assertEqual(resp_ok.status_code, 200)
+            self.assertEqual(resp_inexistente.status_code, 200)
+            self.assertEqual(len(mail.outbox), 1)
+            correo = mail.outbox[0]
+            self.assertIn("Recuperación de contraseña", correo.subject)
+            self.assertEqual(correo.to, [self.usuario.correo_personal])
+            self.assertIn("/nueva-contrasena/", correo.body)
+            self.assertTrue(correo.alternatives)
+            self.assertIn("/nueva-contrasena/", correo.alternatives[0][0])
+
+            # Verificar que no se expone el token en claro en BD
+            self.usuario.refresh_from_db()
+            self.assertEqual(len(self.usuario.reset_token), 64)
+
+    def test_fallo_smtp_sin_credenciales_activa_respaldo_local_sin_romper_vista(self):
+        """Sin contraseña SMTP configurada, la vista activa verificación local sin exponer credenciales."""
+        from django.test import override_settings
+
+        with override_settings(
+            EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend",
+            EMAIL_HOST_USER="desarrollo@local.com",
+            EMAIL_HOST_PASSWORD="",
+        ):
+            resp = self.client.post(
+                reverse("olvido_contrasena"),
+                {"accion": "solicitar_correo", "email": self.usuario.correo_personal},
+            )
+            self.assertEqual(resp.status_code, 200)
+            html = resp.content.decode("utf-8")
+            self.assertIn("verificación local", html.lower())
+            self.assertNotIn("EMAIL_HOST_PASSWORD", html)
+
+    def test_excepcion_smtp_invalida_token_y_activa_respaldo_local(self):
+        """Si falla el envío SMTP en tiempo de ejecución, invalida el token no entregado y activa fallback."""
+        import smtplib
+        from unittest.mock import patch
+        from django.test import override_settings
+
+        with override_settings(
+            EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend",
+            EMAIL_HOST_USER="user@test.com",
+            EMAIL_HOST_PASSWORD="secret",
+        ):
+            with patch("usuario.views._smtp_disponible", return_value=True), patch(
+                "usuario.views.EmailMultiAlternatives.send",
+                side_effect=smtplib.SMTPAuthenticationError(535, b"5.7.8 Username and Password not accepted"),
+            ):
+                resp = self.client.post(
+                    reverse("olvido_contrasena"),
+                    {"accion": "solicitar_correo", "email": self.usuario.correo_personal},
+                )
+                self.assertEqual(resp.status_code, 200)
+                html = resp.content.decode("utf-8")
+                self.assertIn("verificación local", html.lower())
+                self.assertNotIn("535", html)
+                self.assertNotIn("secret", html)
+                self.usuario.refresh_from_db()
+                self.assertEqual(self.usuario.reset_token, "")

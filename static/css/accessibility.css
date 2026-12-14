@@ -81,6 +81,8 @@ body.auth-page #a11y-widget {
     bottom: 60px;
     top: auto;
     width: 292px;
+    max-height: calc(100vh - 110px);
+    overflow-y: auto;
     z-index: 1050;
     background: var(--text-on-primary);
     background-color: var(--text-on-primary);
@@ -542,6 +544,40 @@ html.a11y-links #a11y-widget a {
 }
 
 /* Escalado controlado de texto sin desbordar tarjetas ni botones */
+html.a11y-font-scaled body {
+    font-size: calc(14px * var(--a11y-font-scale, 1)) !important;
+}
+
+html.a11y-font-scaled main p,
+html.a11y-font-scaled main li,
+html.a11y-font-scaled main td,
+html.a11y-font-scaled main th,
+html.a11y-font-scaled main label,
+html.a11y-font-scaled main .form-label,
+html.a11y-font-scaled main .form-control,
+html.a11y-font-scaled main .form-select,
+html.a11y-font-scaled main .sfb-search-input,
+html.a11y-font-scaled main .sfb-select,
+html.a11y-font-scaled main .sfb-btn-primary,
+html.a11y-font-scaled main .sfb-btn-secondary,
+html.a11y-font-scaled main .alert,
+html.a11y-font-scaled main .form-text,
+html.a11y-font-scaled main .card-text,
+html.a11y-font-scaled main .page-sub,
+html.a11y-font-scaled main .gu-subtitle,
+html.a11y-font-scaled main .gu-info-text,
+html.a11y-font-scaled aside .nav-link,
+html.a11y-font-scaled aside .aside-section-label,
+html.a11y-font-scaled .modal label,
+html.a11y-font-scaled .modal .form-control,
+html.a11y-font-scaled .modal .form-select,
+html.a11y-font-scaled .modal p,
+html.a11y-font-scaled .modal td,
+html.a11y-font-scaled .modal th,
+html.a11y-font-scaled .sbm-footer {
+    font-size: calc(14px * var(--a11y-font-scale, 1)) !important;
+}
+
 html.a11y-font-scaled .gu-cards-grid {
     grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)) !important;
 }
@@ -635,4 +671,10 @@ html.a11y-line-scaled #a11y-widget .a11y-slider-row output {
 html.a11y-font-scaled #a11y-widget input[type=range] {
     font-size: 14px !important;
     height: 6px !important;
+}
+
+@media print {
+    #a11y-widget {
+        display: none !important;
+    }
 }

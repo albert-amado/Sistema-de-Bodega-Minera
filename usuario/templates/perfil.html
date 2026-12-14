@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block footer %}{% endblock %}
 {% load static %}
 
 {% block css %}
@@ -33,7 +34,7 @@
       <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
     </svg>
     {{ message }}
-    <button type="button" class="btn-close ms-auto perfil__style-4" data-bs-dismiss="alert"></button>
+    <button type="button" class="btn-close ms-auto perfil__style-4" data-bs-dismiss="alert" aria-label="Cerrar"></button>
   </div>
   {% endfor %}
 {% endif %}
@@ -259,7 +260,7 @@
           </div>
           <h5 class="modal-title">Editar perfil</h5>
         </div>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
       </div>
 
       <!-- Pestañas -->
