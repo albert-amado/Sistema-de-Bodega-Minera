@@ -43,4 +43,4 @@ RUN mkdir -p /app/staticfiles /app/media \
 USER app
 EXPOSE 8000
 
-CMD ["sh", "-c", "python manage.py migrate --noinput && exec gunicorn --bind 0.0.0.0:${PORT:-8000} --workers ${GUNICORN_WORKERS:-3} --timeout ${GUNICORN_TIMEOUT:-120} --access-logfile - --error-logfile - core.wsgi:application"]
+CMD ["sh", "-c", "python manage.py migrate --noinput && if python -c 'import django; django.setup(); from usuario.models import Usuario; raise SystemExit(0 if Usuario.objects.exists() else 1)'; then echo 'DB already populated'; else python scrips_de_revision/poblar_bd_completo.py; fi && exec gunicorn --bind 0.0.0.0:${PORT:-8000} --workers ${GUNICORN_WORKERS:-3} --timeout ${GUNICORN_TIMEOUT:-120} --access-logfile - --error-logfile - core.wsgi:application"]
