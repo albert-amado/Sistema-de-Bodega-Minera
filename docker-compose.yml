@@ -8,7 +8,7 @@ services:
     environment:
       DEBUG: "${DEBUG:-false}"
       SECRET_KEY: "${SECRET_KEY:?Set SECRET_KEY in your environment or .env file}"
-      ALLOWED_HOSTS: "${ALLOWED_HOSTS:-localhost,127.0.0.1,0.0.0.0}"
+      ALLOWED_HOSTS: "${ALLOWED_HOSTS:-localhost,127.0.0.1,0.0.0.0,.onrender.com}"
       TZ: "${TIME_ZONE:-America/Bogota}"
       SQLITE_PATH: "${SQLITE_PATH:-/data/db.sqlite3}"
       MEDIA_ROOT: "${MEDIA_ROOT:-/data/media}"
