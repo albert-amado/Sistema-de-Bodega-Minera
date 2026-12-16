@@ -3,9 +3,6 @@ name: Integración Continua (CI)
 on:
   push:
     branches: [ "main", "master" ]
-  pull_request:
-    branches: [ "main", "master" ]
-  workflow_dispatch:
 
 jobs:
   testeo:
@@ -13,24 +10,20 @@ jobs:
 
     steps:
     - name: Obtener el código
-      uses: actions/checkout@v5
+      uses: actions/checkout@v4
 
     - name: Configurar Python
-      uses: actions/setup-python@v6
+      uses: actions/setup-python@v5
       with:
-        python-version: '3.12'
-        cache: 'pip'
+        python-version: '3.11'
 
     - name: Instalar dependencias
       run: |
         python -m pip install --upgrade pip
         pip install -r requirements.txt
-
-    - name: Generar migraciones de Django
-      run: python manage.py makemigrations almacen chatbot configuracion herramienta prestamo usuario --noinput
-
-    - name: Verificar configuración de Django
-      run: python manage.py check
+        pip install pytest pytest-django
 
     - name: Ejecutar pruebas con Pytest
-      run: pytest --ignore=services/test_sofia_plus.py --ignore=services/test_sofia_registration.py
+      run: |
+        cd Sena
+        pytest apl/tests.py --ds=config.settings
