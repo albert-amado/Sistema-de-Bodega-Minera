@@ -135,6 +135,69 @@ def notificaciones_json(request):
     return JsonResponse({'items': items})
 
 
+def _aprobar_y_descontar_stock(request, prestamo_pk):
+    """Aprueba un préstamo PENDIENTE, valida y descuenta el stock total por herramienta en inventario."""
+    with transaction.atomic():
+        prestamo = get_object_or_404(
+            Prestamo.objects.select_for_update(),
+            pk=prestamo_pk,
+        )
+
+        if (prestamo.estado or "").upper() != EstadoPrestamo.PENDIENTE:
+            messages.warning(
+                request,
+                f"El préstamo #{prestamo.pk} ya fue procesado (estado actual: {prestamo.get_estado_display()}).",
+            )
+            return False
+
+        # Acumular cantidades por herramienta para manejar correctamente múltiples detalles de la misma herramienta
+        cantidades_por_herramienta = {}
+        for detalle in prestamo.detalles.select_related("codigo_herramienta"):
+            if detalle.codigo_herramienta_id:
+                cantidades_por_herramienta[detalle.codigo_herramienta_id] = (
+                    cantidades_por_herramienta.get(detalle.codigo_herramienta_id, 0)
+                    + detalle.cantidad
+                )
+
+        if not cantidades_por_herramienta:
+            messages.error(request, f"El préstamo #{prestamo.pk} no tiene herramientas asociadas para entregar.")
+            return False
+
+        herramientas_map = {
+            h.pk: h
+            for h in Herramienta.objects.select_for_update().filter(
+                pk__in=cantidades_por_herramienta.keys()
+            )
+        }
+
+        # Validar stock disponible total antes de descontar
+        for h_id, cant_total in cantidades_por_herramienta.items():
+            h = herramientas_map.get(h_id)
+            if h is None:
+                messages.error(request, "Una de las herramientas solicitadas ya no existe en el inventario.")
+                return False
+            if h.stock_disponible < cant_total:
+                messages.error(
+                    request,
+                    f"Stock insuficiente para {h.nombre}. Solicitado: {cant_total}, disponible en inventario: {h.stock_disponible}.",
+                )
+                return False
+
+        # Descontar del stock principal en inventario (campo disponibilidad)
+        for h_id, cant_total in cantidades_por_herramienta.items():
+            h = herramientas_map[h_id]
+            h.stock_disponible = max(0, h.stock_disponible - cant_total)
+            h.save(update_fields=["disponibilidad"])
+
+        prestamo.estado = EstadoPrestamo.ENTREGADO
+        prestamo.save(update_fields=["estado"])
+        messages.success(
+            request,
+            f"Préstamo #{prestamo.pk} aprobado y entregado con éxito. Stock actualizado en inventario.",
+        )
+        return True
+
+
 @sesion_requerida
 def prestamo_lista(request):
     """Vista principal para la gestión de préstamos (Admin)."""
@@ -150,25 +213,7 @@ def prestamo_lista(request):
 
         if accion in ("aprobar_pendiente_modal", "aprobar"):
             pk = request.POST.get("prestamo_pk") or request.POST.get("pk")
-            prestamo = get_object_or_404(Prestamo, pk=pk)
-
-            with transaction.atomic():
-                # Validar stock antes de entregar
-                for detalle in prestamo.detalles.select_related("codigo_herramienta"):
-                    h = detalle.codigo_herramienta
-                    if h and h.stock_disponible < detalle.cantidad:
-                        messages.error(request, f"Stock insuficiente para {h.nombre}. Disponible: {h.stock_disponible}")
-                        return redirect("prestamo")
-
-                for detalle in prestamo.detalles.select_related("codigo_herramienta"):
-                    h = detalle.codigo_herramienta
-                    if h:
-                        h.stock_disponible = max(0, h.stock_disponible - detalle.cantidad)
-                        h.save()
-
-                prestamo.estado = EstadoPrestamo.ENTREGADO
-                prestamo.save()
-                messages.success(request, f"Préstamo #{prestamo.pk} aprobado y entregado con éxito.")
+            _aprobar_y_descontar_stock(request, pk)
             return redirect("prestamo")
 
         elif accion in ("rechazar_pendiente", "rechazar"):
@@ -212,6 +257,7 @@ def prestamo_lista(request):
     activos = Prestamo.objects.filter(estado=EstadoPrestamo.ENTREGADO).count()
     pendientes = Prestamo.objects.filter(estado=EstadoPrestamo.PENDIENTE).count()
     devueltos = Prestamo.objects.filter(estado=EstadoPrestamo.DEVUELTO).count()
+    parciales = Prestamo.objects.filter(estado=EstadoPrestamo.PARCIAL).count()
     cancelados = Prestamo.objects.filter(estado=EstadoPrestamo.CANCELADO).count()
 
     herramientas_qs = Herramienta.objects.all()
@@ -247,7 +293,13 @@ def prestamo_lista(request):
         "activos": activos,
         "pendientes": pendientes,
         "devueltos": devueltos,
+        "parciales": parciales,
         "cancelados": cancelados,
+        "prestamos_activos": activos,
+        "prestamos_pendientes": pendientes,
+        "prestamos_devueltos": devueltos,
+        "prestamos_parciales": parciales,
+        "prestamos_cancelados": cancelados,
         "herramientas_disponibles": herramientas_qs,
         "productos_disponibles": herramientas_qs,
         "productos": herramientas_qs,
@@ -396,24 +448,7 @@ def aprobar_prestamo(request):
     """Aprueba una solicitud de préstamo y descuenta stock."""
     if request.method == "POST":
         pk = request.POST.get("pk") or request.POST.get("prestamo_pk")
-        prestamo = get_object_or_404(Prestamo, pk=pk)
-
-        with transaction.atomic():
-            for detalle in prestamo.detalles.select_related("codigo_herramienta"):
-                h = detalle.codigo_herramienta
-                if h and h.stock_disponible < detalle.cantidad:
-                    messages.error(request, f"Stock insuficiente para {h.nombre}.")
-                    return redirect("prestamo")
-
-            for detalle in prestamo.detalles.select_related("codigo_herramienta"):
-                h = detalle.codigo_herramienta
-                if h:
-                    h.stock_disponible = max(0, h.stock_disponible - detalle.cantidad)
-                    h.save()
-
-            prestamo.estado = EstadoPrestamo.ENTREGADO
-            prestamo.save()
-            messages.success(request, f"Préstamo #{prestamo.pk} aprobado y entregado.")
+        _aprobar_y_descontar_stock(request, pk)
 
     return redirect("prestamo")
 

@@ -2,6 +2,16 @@
 {% load static %}
 
 {% block content %}
+{# ══ MENSAJES ══ #}
+{% if messages %}
+{% for message in messages %}
+<div class="alert alert-dismissible fade show d-flex align-items-center gap-2 mb-3 {% if message.tags == 'error' %}alert-danger{% elif message.tags == 'warning' %}alert-warning{% else %}alert-success{% endif %}" role="alert">
+  {{ message }}
+  <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+</div>
+{% endfor %}
+{% endif %}
+
 {# ══ CABECERA ══ #}
 <div class="d-flex align-items-center justify-content-between mb-4">
   <div>
@@ -244,30 +254,19 @@
               </a>
 
               {% if p.estado == 'PENDIENTE' or p.estado == 'pendiente' %}
-              <button type="button" class="sbm-action-btn sbm-btn-success btn-aprobar-solicitud"
-                      data-pk="{{ p.pk }}"
-                      data-nombre="{{ p.documento.nombre_completo|default:p.documento|escapejs }}"
-                      data-usuario="{{ p.documento|escapejs }}"
-                      data-motivo="{% if p.observaciones %}{{ p.observaciones|escapejs }}{% endif %}"
-                      data-fecha="{{ p.fecha|date:'d/m/Y' }}"
-                      data-bs-toggle="tooltip" data-bs-placement="top"
-                      title="Entregar préstamo"
-                      aria-label="Entregar préstamo #{{ p.pk }}">
-                <span class="items-json d-none">
-                  [
-                    {% for item in p.detalles.all %}
-                      {
-                        "id": {{ item.pk }},
-                        "nombre": "{{ item.herramienta.nombre|escapejs }}",
-                        "sku": "{{ item.herramienta.codigo|escapejs }}",
-                        "cantidad": {{ item.cantidad }},
-                        "stock": {{ item.herramienta.stock_disponible|default:0 }}
-                      }{% if not forloop.last %},{% endif %}
-                    {% endfor %}
-                  ]
-                </span>
-                <i class="bi bi-check-lg"></i>
-              </button>
+              <form method="post" action="{% url 'prestamo' %}" class="d-inline m-0 p-0">
+                {% csrf_token %}
+                <input type="hidden" name="accion" value="aprobar">
+                <input type="hidden" name="prestamo_pk" value="{{ p.pk }}">
+                <button type="submit"
+                        class="btn btn-success btn-sm d-inline-flex align-items-center gap-1 px-2 py-1"
+                        data-bs-toggle="tooltip" data-bs-placement="top"
+                        title="Aprobar y entregar préstamo #{{ p.pk }}"
+                        aria-label="Aprobar préstamo #{{ p.pk }}">
+                  <i class="bi bi-check-lg"></i>
+                  <span>Aprobar</span>
+                </button>
+              </form>
               {% endif %}
 
               {% if p.estado in 'ENTREGADO,PARCIAL,activo,parcial' %}
