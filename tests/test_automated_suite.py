@@ -91,18 +91,24 @@ def tool_unavailable(db):
 @pytest.fixture
 def session_as_admin(client, admin_user):
     """Configura sesión de administrador."""
-    client.session["usuario_documento"] = admin_user.documento
-    client.session["usuario_rol"] = "Administrador"
-    client.session.save()
+    session = client.session
+    session["usuario_documento"] = admin_user.documento
+    session["usuario_nombre"] = admin_user.nombre_completo
+    session["usuario_rol"] = "Administrador"
+    session["usuario_tipo_documento"] = admin_user.tipo_documento
+    session.save()
     return client
 
 
 @pytest.fixture
 def session_as_user(client, regular_user):
     """Configura sesión de usuario regular."""
-    client.session["usuario_documento"] = regular_user.documento
-    client.session["usuario_rol"] = "Usuario"
-    client.session.save()
+    session = client.session
+    session["usuario_documento"] = regular_user.documento
+    session["usuario_nombre"] = regular_user.nombre_completo
+    session["usuario_rol"] = "Usuario"
+    session["usuario_tipo_documento"] = regular_user.tipo_documento
+    session.save()
     return client
 
 
@@ -135,7 +141,7 @@ class TestAuthentication:
         assert response.status_code == 200
         assert "usuario_documento" in client.session
 
-    def test_login_invalid_format(self, client):
+    def test_login_invalid_format(self, client, db):
         """TC-LOGIN-02: Login con formato de documento inválido."""
         response = client.post(reverse("login"), {
             "tipo_documento": "CC",
@@ -146,7 +152,7 @@ class TestAuthentication:
         assert response.status_code == 200  # Muestra error en formulario
         assert "usuario_documento" not in client.session
 
-    def test_login_nonexistent_user(self, client):
+    def test_login_nonexistent_user(self, client, db):
         """TC-LOGIN-03: Login con documento no registrado."""
         response = client.post(reverse("login"), {
             "tipo_documento": "CC",
@@ -505,11 +511,11 @@ class TestAlmacenes:
 class TestSecurity:
     """Tests de seguridad generales."""
 
-    def test_csrf_protection_enabled(self, client):
+    def test_csrf_protection_enabled(self, client, db):
         """TC-SEC-01: CSRF protection debe estar activo."""
         # Django tiene middleware csrf por defecto
         # Intentar POST sin token debe fallar o ser interceptado
-        response = client.post("/login/", {
+        response = client.post(reverse("login"), {
             "tipo_documento": "CC",
             "documento": "1234567890",
             "password": "testpass"
