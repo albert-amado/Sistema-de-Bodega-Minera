@@ -171,6 +171,18 @@ function validarPasoActual() {
     }
     if (fichaInp) fichaInp.classList.remove('is-invalid');
 
+    var fechaInp = document.getElementById('id_fecha');
+    if (fechaInp) {
+      var hoy = new Date();
+      var hoyStr = hoy.getFullYear() + '-' + String(hoy.getMonth() + 1).padStart(2, '0') + '-' + String(hoy.getDate()).padStart(2, '0');
+      var minFecha = fechaInp.getAttribute('min') || hoyStr;
+      if (!fechaInp.value || fechaInp.value < minFecha) {
+        fechaInp.classList.add('is-invalid');
+        return { ok:false, msg:'La fecha del préstamo no puede ser anterior al día presente.', tipo:'error' };
+      }
+      fechaInp.classList.remove('is-invalid');
+    }
+
     return { ok:true };
   }
   if (currentStep === 2) {
@@ -387,10 +399,30 @@ document.getElementById('modalCrearPrestamo').addEventListener('show.bs.modal', 
   if (docInp) docInp.classList.remove('is-invalid');
   var fichaInp = document.getElementById('id_ficha');
   if (fichaInp) fichaInp.classList.remove('is-invalid');
+  var fechaInp = document.getElementById('id_fecha');
+  if (fechaInp) fechaInp.classList.remove('is-invalid');
   var container = document.getElementById('crear-items-container');
   while (container.children.length > 1) container.removeChild(container.lastChild);
   actualizarDelBtns();
 });
+
+var wizardFormEl = document.getElementById('wizardForm');
+if (wizardFormEl) {
+  wizardFormEl.addEventListener('submit', function (e) {
+    var fechaInp = document.getElementById('id_fecha');
+    if (fechaInp) {
+      var hoy = new Date();
+      var hoyStr = hoy.getFullYear() + '-' + String(hoy.getMonth() + 1).padStart(2, '0') + '-' + String(hoy.getDate()).padStart(2, '0');
+      var minFecha = fechaInp.getAttribute('min') || hoyStr;
+      if (!fechaInp.value || fechaInp.value < minFecha) {
+        e.preventDefault();
+        goToStep(1);
+        fechaInp.classList.add('is-invalid');
+        mostrarAlertaInline('La fecha del préstamo no puede ser anterior al día presente.', 'error');
+      }
+    }
+  });
+}
 
 /* ═══════════════════════════════════════════
    KPI — animación con IntersectionObserver

@@ -422,11 +422,21 @@ def crear_prestamo(request):
             return redirect("prestamo")
 
         from django.utils.dateparse import parse_date
-        fecha_val = parse_date(fecha_str) if fecha_str else timezone.now().date()
+        hoy = timezone.localdate()
+        if fecha_str:
+            fecha_val = parse_date(fecha_str)
+            if not fecha_val:
+                messages.error(request, "La fecha del préstamo no es válida.")
+                return redirect("prestamo")
+            if fecha_val < hoy:
+                messages.error(request, "La fecha del préstamo no puede ser anterior al día presente.")
+                return redirect("prestamo")
+        else:
+            fecha_val = hoy
 
         nuevo_prestamo = Prestamo.objects.create(
             documento=usuario_obj,
-            fecha=fecha_val or timezone.now().date(),
+            fecha=fecha_val,
             ficha=ficha,
             estado=EstadoPrestamo.PENDIENTE,
             observaciones=observaciones,

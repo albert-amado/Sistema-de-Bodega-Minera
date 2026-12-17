@@ -295,16 +295,6 @@
                 <i class="bi bi-eye"></i>
               </button>
 
-              {% if producto.stock_disponible > 0 %}
-              <button type="button" class="sbm-action-btn sbm-btn-success" data-bs-toggle="tooltip" data-bs-placement="top" title="Registrar préstamo de {{ producto.nombre }}" aria-label="Registrar préstamo de {{ producto.nombre }}" onclick="abrirPrestamo('{{ producto.pk }}', '{{ producto.codigo_sku|escapejs }}', '{{ producto.nombre|escapejs }}')">
-                <i class="bi bi-arrow-left-right"></i>
-              </button>
-              {% else %}
-              <button type="button" class="sbm-action-btn sbm-btn-success" disabled data-bs-toggle="tooltip" data-bs-placement="top" title="Sin existencias disponibles" aria-label="Sin existencias de {{ producto.nombre }}">
-                <i class="bi bi-arrow-left-right"></i>
-              </button>
-              {% endif %}
-
               <button type="button" class="sbm-action-btn sbm-btn-edit" data-bs-toggle="tooltip" data-bs-placement="top" title="Modificar {{ producto.nombre }}" aria-label="Modificar {{ producto.nombre }}" onclick="abrirEditar('{{ producto.pk }}', '{{ producto.codigo_sku|escapejs }}', '{{ producto.nombre|escapejs }}', '{% if producto.descripcion %}{{ producto.descripcion|escapejs }}{% endif %}', '{{ producto.stock_disponible }}', '{% if producto.codigo_categoria %}{{ producto.codigo_categoria.pk }}{% endif %}', '{% if producto.estante %}{{ producto.estante.almacen.pk }}{% endif %}', '{% if producto.estante %}{{ producto.estante.pk }}{% endif %}')">
                 <i class="bi bi-pencil"></i>
               </button>

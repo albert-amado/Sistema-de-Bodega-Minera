@@ -127,13 +127,13 @@
     <table class="table table-hover align-middle datatable-custom w-100" id="prestamo-table">
       <thead class="table-light">
         <tr class="text-secondary small fw-bold text-uppercase th-tracking">
-          <th class="text-center th-w-75" data-priority="2"># ID</th>
-          <th data-priority="1">Herramientas Solicitadas</th>
-          <th data-priority="1">Solicitante / Responsable</th>
-          <th class="text-center th-w-110" data-priority="3">Ficha SENA</th>
-          <th class="text-center th-w-125" data-priority="1">Estado</th>
-          <th class="text-center th-w-110" data-priority="2">Fecha</th>
-          <th class="text-center th-w-140" data-priority="1">Acciones</th>
+          <th class="text-center th-w-75" data-priority="3"># ID</th>
+          <th data-priority="2">Herramientas Solicitadas</th>
+          <th data-priority="2">Solicitante / Responsable</th>
+          <th class="text-center th-w-110" data-priority="5">Ficha SENA</th>
+          <th class="text-center th-w-125" data-priority="2">Estado</th>
+          <th class="text-center th-w-110" data-priority="4">Fecha</th>
+          <th class="text-center th-w-140 all" data-priority="1">Acciones</th>
         </tr>
       </thead>
       <tbody>
@@ -457,7 +457,7 @@
               </div>
               <div class="col-md-6">
                 <label for="id_fecha" class="form-label small fw-semibold">Fecha del préstamo</label>
-                <input type="date" name="fecha" id="id_fecha" class="form-control form-control-sm" value="{% now 'Y-m-d' %}">
+                <input type="date" name="fecha" id="id_fecha" class="form-control form-control-sm" value="{% now 'Y-m-d' %}" min="{% now 'Y-m-d' %}" required>
               </div>
             </div>
           </div>
@@ -525,5 +525,5 @@
 {% block js %}
 <script defer src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script defer src="{% static 'js/tables/prestamos_table.js' %}?v=5"></script>
-<script defer src="{% static 'js/prestamos.js' %}?v=5"></script>
+<script defer src="{% static 'js/prestamos.js' %}?v=6"></script>
 {% endblock js %}
